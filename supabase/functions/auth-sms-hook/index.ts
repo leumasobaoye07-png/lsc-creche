@@ -15,6 +15,11 @@ function normalizeNg(raw: string | null | undefined): string | null {
   return /^234[789]\d{9}$/.test(d) ? d : null;
 }
 
+// Demo/test accounts (Supabase Auth "Test Phone Numbers"). 0800 is a toll-free
+// range, never a real mobile, so skipping the SMS here cannot affect a parent.
+// Remove the test numbers in Auth settings before launch.
+const TEST_NUMBER = /^23480000000\d\d$/;
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -33,6 +38,7 @@ Deno.serve(async (req) => {
 
   const to = normalizeNg(user.phone);
   if (!to) return json(400, { error: { http_code: 400, message: "Only Nigerian mobile numbers are supported" } });
+  if (TEST_NUMBER.test(to)) return json(200, {});
   if (!sms.otp || !/^\d{6}$/.test(sms.otp)) return json(400, { error: { http_code: 400, message: "bad otp" } });
 
   try {
