@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { totpAt } from "./totp";
+import { decodeQr, encodeQr } from "./qrpayload";
+import { normalizeNg, prettyNg } from "./phone";
+
+// RFC 6238 Appendix B, SHA1 seed "12345678901234567890" — last 6 digits of the 8-digit vectors.
+const seed = new TextEncoder().encode("12345678901234567890");
+const vectors: [number, string][] = [
+  [59, "287082"], [1111111109, "081804"], [1111111111, "050471"],
+  [1234567890, "005924"], [2000000000, "279037"], [20000000000, "353130"],
+];
+
+describe("totp", () => {
+  it.each(vectors)("t=%i → %s", async (t, want) => {
+    expect(await totpAt(seed, Math.floor(t / 30))).toBe(want);
+  });
+});
+
+describe("qr payload", () => {
+  const a = "6f1c7a0e-0d0b-4a4e-9a4b-1c2d3e4f5a6b", c = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+  it("round-trips", () => expect(decodeQr(encodeQr({ a, c, k: "012345" }))).toEqual({ a, c, k: "012345" }));
+  it("rejects junk", () => {
+    expect(decodeQr("hello")).toBeNull();
+    expect(decodeQr(`LSC1:${a}:${c}:12345`)).toBeNull();
+    expect(decodeQr(`LSC1:not-a-uuid:${c}:123456`)).toBeNull();
+  });
+});
+
+describe("phone", () => {
+  it.each([
+    ["08031234567", "2348031234567"], ["+234 803 123 4567", "2348031234567"],
+    ["8031234567", "2348031234567"], ["002348031234567", "2348031234567"],
+    ["0803123456", null], ["2346031234567", null], ["", null],
+  ])("%s → %s", (i, o) => expect(normalizeNg(i)).toBe(o));
+  it("pretty", () => expect(prettyNg("2348031234567")).toBe("0803 123 4567"));
+});

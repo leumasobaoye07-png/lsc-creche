@@ -1,0 +1,171 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { supabase, errMsg } from "../../lib/supabase";
+import { useAuth } from "../../lib/auth";
+import { prettyNg } from "../../lib/phone";
+import { dateTime } from "../../lib/format";
+import { isCslRole, type RosterRow } from "../../lib/types";
+import { Err, Loading, Photo } from "../../components/ui";
+import Scanner from "../../components/Scanner";
+import { decodeQr } from "../../lib/qrpayload";
+
+const KIND: Record<string, string> = { guardian: "Parent/guardian", permanent: "Regular collector", one_off: "One-time collector" };
+
+export default function Release() {
+  const { aid } = useParams();
+  const loc = useLocation() as { state?: { collectorId?: string; code?: string; via?: "qr" } };
+  const nav = useNavigate();
+  const { profile } = useAuth();
+  const csl = isCslRole(profile?.role);
+
+  const [row, setRow] = useState<RosterRow | null | undefined>(undefined);
+  const [collectorId, setCollectorId] = useState(loc.state?.collectorId ?? "");
+  const [code, setCode] = useState(loc.state?.code ?? "");
+  const [via, setVia] = useState<"qr" | "code">(loc.state?.via ?? "code");
+  const [scan, setScan] = useState(false);
+  const [photoOk, setPhotoOk] = useState(false);
+  const [idOk, setIdOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [fallback, setFallback] = useState(false);
+
+  const load = async () => {
+    const { data, error } = await supabase.rpc("door_roster");
+    if (error) { setErr(errMsg(error)); setRow(null); return; }
+    setRow((data as RosterRow[]).find((r) => r.attendance_id === aid) ?? null);
+  };
+  useEffect(() => { load(); }, [aid]);
+
+  const collector = useMemo(() => row?.collectors.find((c) => c.id === collectorId), [row, collectorId]);
+  useEffect(() => { setPhotoOk(false); setIdOk(false); }, [collectorId]);
+
+  if (row === undefined) return <Loading />;
+  if (!row) return <div className="card"><Err msg={err} /><h3>Child not found in today's session</h3><Link to="/staff">Back</Link></div>;
+  if (done) return (
+    <div className="card center stack" style={{ marginTop: 16 }}>
+      <h2>✅ {row.child_name} released</h2><p>to <b>{done}</b>. The family has been notified.</p>
+      <button className="block" onClick={() => nav("/staff")}>Back to door</button>
+    </div>);
+  if (row.checked_out_at) return <div className="card"><h3>{row.child_name} was already collected at {dateTime(row.checked_out_at)}.</h3><Link to="/staff">Back</Link></div>;
+
+  const nonGuardian = collector && collector.kind !== "guardian";
+  const canRelease = !!collector && /^\d{6}$/.test(code) && photoOk && (!nonGuardian || idOk) && !row.release_locked;
+
+  const release = async () => {
+    setBusy(true); setErr(null);
+    const { data, error } = await supabase.rpc("release_child", {
+      p_attendance_id: aid, p_collector_id: collectorId, p_code: code, p_photo_confirmed: photoOk, p_method: via,
+    });
+    setBusy(false);
+    if (error) { setErr(errMsg(error)); return; }
+    const r = data as { allow: boolean; reason: string };
+    if (r.allow) { setDone(collector!.full_name); return; }
+    setErr(r.reason === "code mismatch" ? "Code did not match. It may have changed: ask them to show the current code, then try again. Every failure is logged; 5 failures locks release." : `Not released: ${r.reason}.`);
+    setCode("");
+    load();
+  };
+
+  return (
+    <div className="stack" style={{ marginTop: 16 }}>
+      <div className="card row">
+        <Photo path={row.photo_path} className="avatar lg" />
+        <div className="grow"><h2 style={{ margin: 0 }}>{row.child_name}</h2>
+          <div className="muted">{row.family_name}</div>
+          {row.allergies && <div className="tag-allergy">⚠ {row.allergies}</div>}</div>
+      </div>
+
+      {row.release_locked && <div className="alert bad"><b>Release locked</b> after 5 failed attempts. Only the CSL or deputy can release, using the fallback below.</div>}
+
+      {!row.release_locked && !fallback && (
+        <div className="card stack">
+          <h3>1. Who is collecting?</h3>
+          {scan ? <Scanner onResult={(t) => {
+            const p = decodeQr(t);
+            if (!p) return;
+            if (p.a !== aid) { setErr("That QR is for a different child."); setScan(false); return; }
+            setCollectorId(p.c); setCode(p.k); setVia("qr"); setScan(false); setErr(null);
+          }} /> : <button className="secondary" onClick={() => setScan(true)}>Scan their QR</button>}
+          <div><label>Or choose collector and type their code</label>
+            <select value={collectorId} onChange={(e) => { setCollectorId(e.target.value); setVia("code"); }}>
+              <option value="">Select…</option>
+              {row.collectors.map((c) => <option key={c.id} value={c.id}>{c.full_name} — {c.relationship} ({KIND[c.kind]})</option>)}
+            </select></div>
+          <div><label>6-digit code</label>
+            <input inputMode="numeric" maxLength={6} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setVia("code"); }} /></div>
+          {collectorId && !collector && <div className="alert bad">This person is not an authorised collector for this child. Do not release.</div>}
+        </div>
+      )}
+
+      {collector && !row.release_locked && !fallback && (
+        <div className="card stack">
+          <h3>2. Check the person in front of you</h3>
+          <div className="row">
+            <Photo path={collector.photo_path} className="avatar lg" />
+            <div className="grow"><b>{collector.full_name}</b>
+              <div className="muted small">{collector.relationship} · {KIND[collector.kind]}</div>
+              <div className="muted small">{prettyNg(collector.phone)}</div>
+              {collector.valid_to && <div className="muted small">Valid until {dateTime(collector.valid_to)}</div>}</div>
+          </div>
+          <label className="check"><input type="checkbox" checked={photoOk} onChange={(e) => setPhotoOk(e.target.checked)} />
+            <span>The person's face matches this photo.</span></label>
+          {nonGuardian && <label className="check"><input type="checkbox" checked={idOk} onChange={(e) => setIdOk(e.target.checked)} />
+            <span>I checked a government photo ID with this name.</span></label>}
+          <Err msg={err} />
+          <button className="ok block" disabled={!canRelease || busy} onClick={release}>{busy ? "Checking…" : `Release ${row.child_name}`}</button>
+        </div>
+      )}
+      {!collector && <Err msg={err} />}
+
+      {csl && (fallback || row.release_locked
+        ? <Fallback row={row} onDone={(n) => setDone(n)} onCancel={row.release_locked ? undefined : () => setFallback(false)} />
+        : <button className="link" onClick={() => setFallback(true)}>CSL fallback release (dead phone, lost code)</button>)}
+      {!csl && row.release_locked && <div className="alert warn">Call the CSL or deputy to the door.</div>}
+      <Link to="/staff" className="btn secondary">Back</Link>
+    </div>
+  );
+}
+
+function Fallback({ row, onDone, onCancel }: { row: RosterRow; onDone: (name: string) => void; onCancel?: () => void }) {
+  const [cid, setCid] = useState("");
+  const [photo, setPhoto] = useState(false);
+  const [id, setId] = useState(false);
+  const [called, setCalled] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const c = row.collectors.find((x) => x.id === cid);
+  const guardians = row.collectors.filter((x) => x.kind === "guardian");
+
+  const go = async () => {
+    setBusy(true); setErr(null);
+    const { error } = await supabase.rpc("fallback_release", {
+      p_attendance_id: row.attendance_id, p_collector_id: cid, p_photo_confirmed: photo && id,
+      p_guardian_called: called, p_reason: reason.trim(),
+    });
+    setBusy(false);
+    if (error) setErr(errMsg(error)); else onDone(c!.full_name);
+  };
+
+  return (
+    <div className="card stack" style={{ borderColor: "var(--bad)" }}>
+      <h3>CSL fallback release</h3>
+      <div><label>Collector</label>
+        <select value={cid} onChange={(e) => setCid(e.target.value)}>
+          <option value="">Select…</option>
+          {row.collectors.map((x) => <option key={x.id} value={x.id}>{x.full_name} — {x.relationship}</option>)}
+        </select></div>
+      {c && <div className="row"><Photo path={c.photo_path} className="avatar lg" /><b>{c.full_name}</b></div>}
+      <label className="check"><input type="checkbox" checked={photo} onChange={(e) => setPhoto(e.target.checked)} /><span>Face matches the photo.</span></label>
+      <label className="check"><input type="checkbox" checked={id} onChange={(e) => setId(e.target.checked)} /><span>Government photo ID checked.</span></label>
+      <label className="check"><input type="checkbox" checked={called} onChange={(e) => setCalled(e.target.checked)} />
+        <span>I called a parent on their registered number and they confirmed this pickup:
+          {guardians.map((g) => <span key={g.id}> {g.full_name} <a href={`tel:+${g.phone}`}>{prettyNg(g.phone)}</a>;</span>)}</span></label>
+      <div><label>Reason (min 10 characters)</label><textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+      <Err msg={err} />
+      <button className="danger block" disabled={!c || !photo || !id || !called || reason.trim().length < 10 || busy} onClick={go}>
+        {busy ? "Releasing…" : "Release with CSL override"}</button>
+      {onCancel && <button className="link" onClick={onCancel}>Cancel</button>}
+    </div>
+  );
+}

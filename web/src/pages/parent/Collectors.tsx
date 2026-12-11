@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useState } from "react";
+import { supabase, errMsg } from "../../lib/supabase";
+import { useAuth } from "../../lib/auth";
+import { uploadPhoto } from "../../lib/photos";
+import { normalizeNg, prettyNg } from "../../lib/phone";
+import { dateTime } from "../../lib/format";
+import type { Collector, CollectorRequest } from "../../lib/types";
+import { Err, Loading, Photo, PhotoInput } from "../../components/ui";
+
+const KIND: Record<string, string> = { guardian: "Parent/guardian", permanent: "Regular", one_off: "One-time" };
+const STATUS: Record<string, string> = { pending: "warn", approved: "ok", rejected: "bad", expired: "", cancelled: "" };
+
+/** datetime-local value (Lagos wall clock) → ISO. Lagos is UTC+1 with no DST. */
+const lagosLocalToIso = (v: string) => new Date(v + ":00+01:00").toISOString();
+
+export default function Collectors() {
+  const { familyId, session } = useAuth();
+  const [cols, setCols] = useState<Collector[] | null>(null);
+  const [reqs, setReqs] = useState<CollectorRequest[]>([]);
+  const [show, setShow] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const [c, r] = await Promise.all([
+      supabase.from("collectors").select("*").eq("family_id", familyId!).order("kind").order("full_name"),
+      supabase.from("collector_requests").select("*").eq("family_id", familyId!).order("created_at", { ascending: false }).limit(30),
+    ]);
+    if (c.error || r.error) { setErr(errMsg(c.error ?? r.error)); return; }
+    setCols(c.data as Collector[]); setReqs(r.data as CollectorRequest[]);
+  }, [familyId]);
+
+  useEffect(() => {
+    load();
+    const ch = supabase.channel("parent-req")
+      .on("postgres_changes", { event: "*", schema: "public", table: "collector_requests" }, () => load()).subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [load]);
+
+  const cancel = async (id: string) => {
+    const { error } = await supabase.from("collector_requests").update({ status: "cancelled" }).eq("id", id);
+    if (error) setErr(errMsg(error)); else load();
+  };
+
+  if (!cols) return <><Err msg={err} />{!err && <Loading />}</>;
+  const now = Date.now();
+  const live = cols.filter((c) => c.status === "active" && (!c.valid_to || new Date(c.valid_to).getTime() > now));
+
+  return (
+    <div>
+      <h2>Who can collect</h2>
+      <p className="muted small">The crèche never releases your child to anyone not on this list. New people need CSL approval.</p>
+      <Err msg={err} />
+      {live.map((c) => (
+        <div className="card row" key={c.id}>
+          <Photo path={c.photo_path} />
+          <div className="grow">
+            <h3>{c.full_name}{c.guardian_user_id === session?.user.id ? " (you)" : ""}</h3>
+            <div className="muted small">{c.relationship} · {KIND[c.kind]} · {prettyNg(c.phone)}</div>
+            {c.valid_to && <div className="muted small">Until {dateTime(c.valid_to)}</div>}
+          </div>
+        </div>
+      ))}
+      {!show ? <button className="block" onClick={() => setShow(true)}>+ Request a new collector</button>
+        : <NewRequest familyId={familyId!} uid={session!.user.id} onDone={() => { setShow(false); load(); }} onCancel={() => setShow(false)} />}
+
+      {reqs.length > 0 && <h2>Requests</h2>}
+      {reqs.map((r) => (
+        <div className="card" key={r.id}>
+          <div className="row">
+            <div className="grow"><h3>{r.full_name}</h3>
+              <div className="muted small">{KIND[r.kind]} · {r.relationship} · sent {dateTime(r.created_at)}</div></div>
+            <span className={`pill ${STATUS[r.status]}`}>{r.status}</span>
+          </div>
+          {r.decision_note && <p className="small">CSL note: {r.decision_note}</p>}
+          {r.status === "pending" && r.requested_by === session?.user.id &&
+            <button className="link" onClick={() => cancel(r.id)}>Cancel request</button>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid: string; onDone: () => void; onCancel: () => void }) {
+  const [f, setF] = useState({ kind: "one_off", full_name: "", phone: "", relationship: "", from: "", to: "", reason: "" });
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+
+  const submit = async () => {
+    const phone = normalizeNg(f.phone);
+    if (f.full_name.trim().length < 3 || !f.relationship.trim()) { setErr("Name and relationship are required."); return; }
+    if (!phone) { setErr("Enter a valid Nigerian mobile number. Their one-time code is sent there by SMS."); return; }
+    if (!photo) { setErr("A face photo is required. Staff match it at the door."); return; }
+    if (f.reason.trim().length < 5) { setErr("Give a short reason."); return; }
+    if (f.kind === "one_off" && !f.to) { setErr("Set when this one-time permission ends."); return; }
+    const from = f.from ? lagosLocalToIso(f.from) : new Date().toISOString();
+    const to = f.to ? lagosLocalToIso(f.to) : null;
+    if (to && to <= from) { setErr("End time must be after start time."); return; }
+    setBusy(true); setErr(null);
+    try {
+      const path = await uploadPhoto(familyId, "collector", photo);
+      const { error } = await supabase.from("collector_requests").insert({
+        family_id: familyId, requested_by: uid, kind: f.kind, full_name: f.full_name.trim(), phone,
+        relationship: f.relationship.trim(), photo_path: path, valid_from: from, valid_to: to, reason: f.reason.trim(),
+      });
+      if (error) throw error;
+      onDone();
+    } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="card stack">
+      <h3>New collector request</h3>
+      <div><label>Type</label>
+        <select value={f.kind} onChange={set("kind")}>
+          <option value="one_off">One-time (e.g. today only)</option>
+          <option value="permanent">Regular (e.g. nanny, grandparent)</option>
+        </select></div>
+      <div><label>Full name *</label><input value={f.full_name} onChange={set("full_name")} /></div>
+      <div><label>Mobile number *</label><input inputMode="tel" value={f.phone} onChange={set("phone")} placeholder="0803 123 4567" /></div>
+      <div><label>Relationship to child *</label><input value={f.relationship} onChange={set("relationship")} placeholder="Aunt, driver, nanny…" /></div>
+      <PhotoInput label="Their photo" required onFile={setPhoto} />
+      <div className="grid2">
+        <div><label>From</label><input type="datetime-local" value={f.from} onChange={set("from")} /></div>
+        <div><label>Until{f.kind === "one_off" ? " *" : ""}</label><input type="datetime-local" value={f.to} onChange={set("to")} /></div>
+      </div>
+      <div><label>Reason *</label><textarea rows={2} value={f.reason} onChange={set("reason")} /></div>
+      <p className="muted small">Once the CSL approves, they get a one-time pickup code by SMS. They must bring a photo ID.</p>
+      <Err msg={err} />
+      <div className="row"><button className="grow" disabled={busy} onClick={submit}>{busy ? "Sending…" : "Send for approval"}</button>
+        <button className="secondary" onClick={onCancel}>Cancel</button></div>
+    </div>
+  );
+}
