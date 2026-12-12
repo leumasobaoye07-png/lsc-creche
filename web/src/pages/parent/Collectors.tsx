@@ -90,7 +90,7 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
   const submit = async () => {
     const phone = normalizeNg(f.phone);
     if (f.full_name.trim().length < 3 || !f.relationship.trim()) { setErr("Name and relationship are required."); return; }
-    if (!phone) { setErr("Enter a valid Nigerian mobile number. Their one-time code is sent there by SMS."); return; }
+    if (!phone) { setErr("Enter a valid Nigerian mobile number for them."); return; }
     if (!photo) { setErr("A face photo is required. Staff match it at the door."); return; }
     if (f.reason.trim().length < 5) { setErr("Give a short reason."); return; }
     if (f.kind === "one_off" && !f.to) { setErr("Set when this one-time permission ends."); return; }
@@ -126,7 +126,7 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
         <div><label>Until{f.kind === "one_off" ? " *" : ""}</label><input type="datetime-local" value={f.to} onChange={set("to")} /></div>
       </div>
       <div><label>Reason *</label><textarea rows={2} value={f.reason} onChange={set("reason")} /></div>
-      <p className="muted small">Once the CSL approves, they get a one-time pickup code by SMS. They must bring a photo ID.</p>
+      <p className="muted small">Once the CSL approves, their one-time pickup code appears on your pickup screen on the day. Send it to them by WhatsApp. They must bring a photo ID.</p>
       <Err msg={err} />
       <div className="row"><button className="grow" disabled={busy} onClick={submit}>{busy ? "Sending…" : "Send for approval"}</button>
         <button className="secondary" onClick={onCancel}>Cancel</button></div>

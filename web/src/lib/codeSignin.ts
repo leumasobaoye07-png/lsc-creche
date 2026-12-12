@@ -1,10 +1,7 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 
-/** SMS OTP is the primary route only once Termii is live (set VITE_SMS_LOGIN=1 in Vercel). */
-export const SMS_LOGIN = import.meta.env.VITE_SMS_LOGIN === "1";
-
-/** Supabase Auth test numbers (demo accounts): 0800 000 00xx. Verified by Supabase, not the CSL. */
+/** Supabase Auth test numbers (demo accounts): 0800 000 00xx. Verified by Supabase's fixed test OTP. */
 export const isTestNumber = (n: string) => /^23480000000\d\d$/.test(n);
 
 /** Exchange a CSL-issued code for a session. Returns an error message or null. */

@@ -26,11 +26,16 @@ const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
 
 // Lazy: the function must boot before secrets are set, and report clearly.
 let configured: { brand: string; csl: string } | null = null;
-function config() {
+// VAPID keys: Vault (public.dispatch_vapid, service role only) wins over env,
+// so keys can be rotated without touching function secrets.
+async function config() {
   if (configured) return configured;
-  webpush.setVapidDetails(env("VAPID_SUBJECT"), env("VAPID_PUBLIC_KEY"), env("VAPID_PRIVATE_KEY"));
-  // Termii/CSL are optional: push keeps working before SMS is live; SMS rows fail per-row and retry.
-  configured = { brand: env("BRAND", "LSC Creche"), csl: Deno.env.get("CSL_PHONE") ?? "the creche" };
+  const { data } = await db.rpc("dispatch_vapid");
+  const v = (data as { public_key: string | null; private_key: string | null }[] | null)?.[0];
+  webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "mailto:admin@lsc-creche.app",
+    v?.public_key || env("VAPID_PUBLIC_KEY"), v?.private_key || env("VAPID_PRIVATE_KEY"));
+  // SMS is optional: without Termii, rows are push + in-app inbox only.
+  configured = { brand: env("BRAND", "LSC Abuja Crèche"), csl: Deno.env.get("CSL_PHONE") ?? "the crèche" };
   return configured;
 }
 
@@ -81,7 +86,7 @@ async function phoneFor(row: OutboxRow): Promise<string | null> {
 
 async function deliver(row: OutboxRow): Promise<string[]> {
   const r = route(row);
-  const { brand, csl } = config();
+  const { brand, csl } = await config();
   const msg = render(row, { childName: await childNameFor(row), cslPhone: csl, brand });
   const via: string[] = [];
 
@@ -104,7 +109,8 @@ async function deliver(row: OutboxRow): Promise<string[]> {
     }
   }
 
-  if (via.length === 0) throw new Error("nothing delivered");
+  // No device subscribed: the row is still in the user's in-app inbox, so don't retry.
+  if (via.length === 0) { if (row.to_user_id) return ["inbox"]; throw new Error("nothing delivered"); }
   return via;
 }
 
@@ -115,7 +121,7 @@ Deno.serve(async (req) => {
     return new Response("forbidden", { status: 403 });
   }
 
-  try { config(); } catch (e) {
+  try { await config(); } catch (e) {
     // Leave rows queued; cron retries every minute once secrets exist.
     return Response.json({ error: "not configured", detail: (e as Error).message }, { status: 503 });
   }

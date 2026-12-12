@@ -30,14 +30,14 @@ export function PushCard() {
         <div className="cell inset">
           <KindTile color="#ff3b30" icon="bell" />
           <div className="main"><div>App alerts</div>
-            <div className="sub">{ios ? "Add to Home Screen first (Share → Add to Home Screen)" : st === "unsupported" ? "Not supported here, so you'll get SMS" : st === "denied" ? "Blocked in browser settings, so you'll get SMS" : "Check-in, pickup and daily updates"}</div></div>
+            <div className="sub">{ios ? "Add to Home Screen first (Share → Add to Home Screen)" : st === "unsupported" ? "Not supported on this browser. Check your Inbox." : st === "denied" ? "Blocked in settings. Allow notifications for this app." : "Check-in, pickup and daily updates"}</div></div>
           <label className="toggle" aria-label="App alerts">
             <input type="checkbox" disabled={busy || ios || st === "unsupported" || st === "denied"} checked={st === "on"} onChange={(e) => toggle(e.target.checked)} />
             <span />
           </label>
         </div>
       </div>
-      <p className="section-f">Safety alerts (pickup, lockout, incidents) always come by SMS too.</p>
+      <p className="section-f">Turn this on so you know the moment your child is checked in or collected. Every alert is also kept in your Inbox.</p>
       <Err msg={err} />
     </>
   );
@@ -77,13 +77,13 @@ export default function Me() {
       <p className="section-h">Security</p>
       <div className="group">
         <button className="cell link inset" onClick={async () => { clearPin(session!.user.id); await signOut(); }}>
-          <KindTile color="#8e8e93" icon="key" /><div className="main"><div>Reset PIN</div><div className="sub">Signs you out. Sign in by SMS, then set a new PIN.</div></div>
+          <KindTile color="#8e8e93" icon="key" /><div className="main"><div>Reset PIN</div><div className="sub">Signs you out. Ask the CSL for a sign-in code, then set a new PIN.</div></div>
         </button>
         <button className="cell link inset" onClick={signOut}>
           <KindTile color="#ff3b30" icon="logout" /><div className="main" style={{ color: "var(--red)" }}>Sign out</div>
         </button>
       </div>
-      <p className="section-f center" style={{ marginTop: 24 }}>LSC Crèche · Lugbe, Abuja</p>
+      <p className="section-f center" style={{ marginTop: 24 }}>LSC Abuja Crèche · Lugbe</p>
     </div>
   );
 }

@@ -7,6 +7,32 @@ import { b64ToBytes, currentStep, secondsLeft, STEP, totpAt } from "../../lib/to
 import { encodeQr } from "../../lib/qrpayload";
 import { touch } from "../../lib/pin";
 import { Err, Loading } from "../../components/ui";
+import { prettyNg } from "../../lib/phone";
+
+interface OtherCode { collector_id: string; full_name: string; phone: string; relationship: string; code: string; expires_at: string }
+
+/** One-time codes for the family's other approved collectors. The parent forwards them. */
+function OtherCollectors({ aid, child }: { aid: string; child: string }) {
+  const [rows, setRows] = useState<OtherCode[]>([]);
+  useEffect(() => { supabase.rpc("my_collector_codes", { p_attendance_id: aid }).then(({ data }) => setRows((data as OtherCode[]) ?? [])); }, [aid]);
+  if (!rows.length) return null;
+  return (
+    <div className="card stack">
+      <h3>Someone else collecting?</h3>
+      <p className="muted small" style={{ margin: 0 }}>Send their one-time code to them. Staff will also check their photo ID.</p>
+      {rows.map((r) => {
+        const msg = `Hello ${r.full_name.split(" ")[0]}, your one-time code to collect ${child || "my child"} from LSC Abuja Crèche today is ${r.code}. Bring a photo ID. Don't share this code.`;
+        return (
+          <div key={r.collector_id} className="row" style={{ alignItems: "center" }}>
+            <div className="grow"><b>{r.full_name}</b><div className="muted small">{r.relationship} · {prettyNg(r.phone)}</div></div>
+            <div className="code" style={{ fontSize: 22, letterSpacing: 2 }}>{r.code}</div>
+            <a className="btn" style={{ background: "#25d366", padding: "10px 14px", fontSize: 15, textDecoration: "none" }} href={`https://wa.me/${r.phone}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer">Send</a>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function Pickup() {
   const { aid } = useParams();
@@ -73,6 +99,7 @@ export default function Pickup() {
       <p className="muted">Your child is not checked in, or the code has expired. Ask the crèche desk.</p><Link to="/">Back home</Link></div>);
 
   return (
+    <>
     <div className="card center stack" style={{ marginTop: 16 }}>
       <h3>Pickup code{childName ? ` for ${childName}` : ""}</h3>
       <p className="muted small">Show this to staff at the door. Never send a screenshot: the code changes every {STEP} seconds.</p>
@@ -81,5 +108,7 @@ export default function Pickup() {
       <div className="bar"><div style={{ width: `${(left / STEP) * 100}%` }} /></div>
       <p className="muted small">Changes in {left}s</p>
     </div>
+    <OtherCollectors aid={aid!} child={childName} />
+    </>
   );
 }

@@ -52,7 +52,7 @@ export default function Onboard({ onStaff }: { onStaff: () => void }) {
         {mode === "pick" && (
           <>
             <h1 className="large">Welcome</h1>
-            <p className="subtitle">How will you use LSC Crèche?</p>
+            <p className="subtitle">How will you use LSC Abuja Crèche?</p>
             <div className="group">
               <button className="cell link inset" onClick={() => setMode("parent")}>
                 <KindTile color="#007aff" icon="baby" />
