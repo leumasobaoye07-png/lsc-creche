@@ -36,7 +36,7 @@ export default function Onboard({ onStaff }: { onStaff: () => void }) {
   const registerStaff = async () => {
     if (name.trim().length < 3) { setErr("Enter your full name."); return; }
     setBusy(true); setErr(null);
-    const { error } = await supabase.rpc("ensure_profile", { p_full_name: name.trim() });
+    const { error } = await supabase.rpc("request_staff_access", { p_full_name: name.trim() });
     setBusy(false);
     if (error) { setErr(errMsg(error)); return; }
     onStaff();

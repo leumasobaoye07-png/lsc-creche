@@ -1,5 +1,5 @@
 export type Role = "parent" | "staff" | "deputy_csl" | "csl" | "admin";
-export interface AppUser { user_id: string; role: Role; full_name: string; phone: string; active: boolean }
+export interface AppUser { user_id: string; role: Role; full_name: string; phone: string; active: boolean; staff_requested_at?: string | null }
 export interface Child {
   id: string; family_id: string; full_name: string; dob: string; photo_path: string | null;
   allergies: string | null; medical_notes: string | null; consent_signed_at: string | null; active: boolean;

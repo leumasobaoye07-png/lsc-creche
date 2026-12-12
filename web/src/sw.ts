@@ -5,6 +5,8 @@ declare const self: ServiceWorkerGlobalScope;
 
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
+// Take over immediately so a deploy reaches open apps without closing every tab.
+self.addEventListener("install", () => { self.skipWaiting(); });
 self.addEventListener("message", (e) => { if (e.data?.type === "SKIP_WAITING") self.skipWaiting(); });
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 

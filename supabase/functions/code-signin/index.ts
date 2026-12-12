@@ -4,8 +4,10 @@
 //
 // Flow: redeem_signin_code (service role, burns the code, counts attempts)
 // → find or create the phone user → set a random throwaway password →
-// signInWithPassword → rotate the password again → return the session.
-// The password never leaves this function and is invalid once we return.
+// signInWithPassword → return the session.
+// The password is 256 random bits, never leaves this function and is replaced
+// on the next redemption. Do NOT rotate it after sign-in: GoTrue revokes every
+// session of the user when a password changes, which kills the new session.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -65,9 +67,6 @@ Deno.serve(async (req) => {
 
   const anon = createClient(URL, ANON, opts);
   const { data: s, error: sErr } = await anon.auth.signInWithPassword({ phone: e164, password: pw });
-
-  // Rotate regardless of outcome so the throwaway password is dead.
-  await admin.auth.admin.updateUserById(uid, { password: randomPassword() }).catch((e) => console.error("rotate", e));
 
   if (sErr || !s.session) { console.error("signIn", sErr); return json(500, { error: "Sign-in failed. Ask the CSL for a new code." }); }
   return json(200, { access_token: s.session.access_token, refresh_token: s.session.refresh_token });
