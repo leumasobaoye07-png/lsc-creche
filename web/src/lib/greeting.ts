@@ -32,7 +32,7 @@ export function greeting(o: { role?: Role | null; fullName?: string | null; rela
     case "staff": return name ? `${hi}, ${name}` : hi;
     default: {
       const title = PARENT_TITLE[(o.relationship ?? "").trim().toLowerCase()];
-      const child = shortName(o.childName);
+      const child = (o.childName ?? "").trim().replace(/^baby\s+/i, "");
       if (title && child) return `${hi}, ${title} ${child}`;
       return name ? `${hi}, ${name}` : hi;
     }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { baby } from "../../lib/names";
 import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { lagosToday } from "../../lib/format";
@@ -44,7 +45,7 @@ export default function AbsenceSheet({ kids, initialChild, onClose, onSaved }: {
         <div className="group">
           {kids.map((k) => (
             <label key={k.id} className="cell" style={{ cursor: "pointer" }}>
-              <span className="main">{k.full_name}</span>
+              <span className="main">{baby(k.full_name)}</span>
               <input type="checkbox" checked={childIds.includes(k.id)}
                 onChange={(e) => setChildIds(e.target.checked ? [...childIds, k.id] : childIds.filter((x) => x !== k.id))} />
             </label>

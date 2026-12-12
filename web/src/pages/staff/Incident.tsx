@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { baby } from "../../lib/names";
 import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import type { RosterRow } from "../../lib/types";
@@ -37,7 +38,7 @@ export default function Incident() {
       {ok && <div className="alert ok">Report saved. The parent can read and acknowledge it in their app.</div>}
       <div><label>Form</label><select value={f.form} onChange={set("form")}>{forms.map((x) => <option key={x.code} value={x.code}>Form {x.code}: {x.title}</option>)}</select></div>
       <div><label>Child (checked in today)</label><select value={f.child} onChange={set("child")}>
-        <option value="">Select…</option>{kids.map((k) => <option key={k.child_id} value={k.child_id}>{k.child_name}</option>)}</select></div>
+        <option value="">Select…</option>{kids.map((k) => <option key={k.child_id} value={k.child_id}>{baby(k.child_name)}</option>)}</select></div>
       <div><label>What happened (time, place, injury)</label><textarea rows={4} value={f.what} onChange={set("what")} /></div>
       <div><label>Action taken</label><textarea rows={3} value={f.action} onChange={set("action")} /></div>
       <div><label>Witnesses</label><input value={f.witnesses} onChange={set("witnesses")} /></div>

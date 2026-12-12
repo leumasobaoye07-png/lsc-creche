@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { baby } from "../../lib/names";
 import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { time } from "../../lib/format";
@@ -28,7 +29,7 @@ export default function Log() {
 
   const present: LogTarget[] = useMemo(() => (rows ?? []).filter((r) => r.attendance_id && !r.checked_out_at)
     .map((r) => ({ child_id: r.child_id, child_name: r.child_name })), [rows]);
-  const names = useMemo(() => Object.fromEntries((rows ?? []).map((r) => [r.child_id, r.child_name])), [rows]);
+  const names = useMemo(() => Object.fromEntries((rows ?? []).map((r) => [r.child_id, baby(r.child_name)])), [rows]);
   const sleeping = (logs ?? []).filter((l) => l.kind === "nap" && !l.ended_at);
 
   const wake = async (l: ActivityLog) => {

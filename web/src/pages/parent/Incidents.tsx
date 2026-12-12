@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { baby } from "../../lib/names";
 import { supabase, errMsg } from "../../lib/supabase";
 import { dateTime } from "../../lib/format";
 import { Err, Loading } from "../../components/ui";
@@ -32,7 +33,7 @@ export default function Incidents() {
         <div className="card stack" key={r.id}>
           <div className="row"><h3 className="grow">{r.form_templates?.title.replace(/\s*\(UNCONFIRMED\)/, "") ?? `Form ${r.form_code}`}</h3>
             {r.parent_ack_at ? <span className="pill ok">Acknowledged</span> : <span className="pill warn">New</span>}</div>
-          <div className="muted small">{r.children?.full_name} · {dateTime(r.reported_at)}</div>
+          <div className="muted small">{baby(r.children?.full_name)} · {dateTime(r.reported_at)}</div>
           {r.payload.what && <p><b>What happened:</b> {r.payload.what}</p>}
           {r.payload.action && <p><b>Action taken:</b> {r.payload.action}</p>}
           {!r.parent_ack_at && <button onClick={() => ack(r.id)}>I have read this report</button>}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { baby, babyFirst } from "../../lib/names";
 import { Link } from "react-router-dom";
 import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
@@ -110,7 +111,7 @@ export default function Home() {
           <div className="row">
             <Photo path={child.photo_path} className="avatar xl" />
             <div className="grow">
-              <h3 style={{ fontSize: 20 }}>{child.full_name}</h3>
+              <h3 style={{ fontSize: 20 }}>{baby(child.full_name)}</h3>
               <div className="muted small">{age(child.dob)}{child.allergies ? <> · <span className="tag-allergy">{child.allergies}</span></> : null}</div>
               <div style={{ marginTop: 6 }}>
                 {inNow ? <span className={`pill ${a!.release_locked ? "bad" : "ok"}`}>{a!.release_locked ? "Pickup locked" : `In crèche since ${time(a!.checked_in_at)}`}</span>
@@ -120,7 +121,7 @@ export default function Home() {
               </div>
             </div>
           </div>
-          {!child.consent_signed_at && <div className="alert warn">Consent is missing. The crèche can't check {child.full_name.split(" ")[0]} in.</div>}
+          {!child.consent_signed_at && <div className="alert warn">Consent is missing. The crèche can't check {babyFirst(child.full_name)} in.</div>}
           {inNow && (a!.release_locked
             ? <div className="alert bad" style={{ marginBottom: 0 }}>Pickup is locked. The CSL will call you to verify before anyone collects.</div>
             : <div style={{ marginTop: 14 }}>

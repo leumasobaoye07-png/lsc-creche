@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { baby } from "../../lib/names";
 import { useNavigate } from "react-router-dom";
 import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
@@ -37,7 +38,8 @@ export default function AddChild() {
   return (
     <div className="card stack" style={{ marginTop: 16 }}>
       <h3>Add a child</h3>
-      <div><label>Child's full name *</label><input value={f.full_name} onChange={set("full_name")} /></div>
+      <div><label>What's the baby's name? *</label><input value={f.full_name} onChange={set("full_name")} placeholder="First and last name, e.g. Darasimi Obaoye" />
+        {f.full_name.trim() && <p className="muted small" style={{ margin: "4px 0 0" }}>We'll call them <b>{baby(f.full_name)}</b>.</p>}</div>
       <div><label>Date of birth *</label><input type="date" max={lagosToday()} value={f.dob} onChange={set("dob")} /></div>
       <PhotoInput label="Child's photo" required onFile={setPhoto} />
       <div><label>Allergies</label><input value={f.allergies} onChange={set("allergies")} placeholder="None, or list them" /></div>

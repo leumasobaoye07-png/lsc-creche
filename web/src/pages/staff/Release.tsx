@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { baby } from "../../lib/names";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
@@ -44,10 +45,10 @@ export default function Release() {
   if (!row) return <div className="card"><Err msg={err} /><h3>Child not found in today's session</h3><Link to="/staff">Back</Link></div>;
   if (done) return (
     <div className="card center stack" style={{ marginTop: 16 }}>
-      <h2>✅ {row.child_name} released</h2><p>to <b>{done}</b>. The family has been notified.</p>
+      <h2>✅ {baby(row.child_name)} released</h2><p>to <b>{done}</b>. The family has been notified.</p>
       <button className="block" onClick={() => nav("/staff")}>Back to door</button>
     </div>);
-  if (row.checked_out_at) return <div className="card"><h3>{row.child_name} was already collected at {dateTime(row.checked_out_at)}.</h3><Link to="/staff">Back</Link></div>;
+  if (row.checked_out_at) return <div className="card"><h3>{baby(row.child_name)} was already collected at {dateTime(row.checked_out_at)}.</h3><Link to="/staff">Back</Link></div>;
 
   const nonGuardian = !!collector && collector.kind !== "guardian";
   const withCode = via === "qr" && /^\d{6}$/.test(code);
@@ -80,7 +81,7 @@ export default function Release() {
     <div className="stack" style={{ marginTop: 16 }}>
       <div className="card row">
         <Photo path={row.photo_path} className="avatar lg" />
-        <div className="grow"><h2 style={{ margin: 0 }}>{row.child_name}</h2>
+        <div className="grow"><h2 style={{ margin: 0 }}>{baby(row.child_name)}</h2>
           <div className="muted">{row.family_name}</div>
           {row.allergies && <div className="tag-allergy">⚠ {row.allergies}</div>}</div>
       </div>

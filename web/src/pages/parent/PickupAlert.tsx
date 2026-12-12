@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { baby, babyFirst } from "../../lib/names";
 import { Link, useParams } from "react-router-dom";
 import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
@@ -45,7 +46,7 @@ export function PickupAlertCard({ hold, col, att, onChange }: { hold: Live; col:
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const left = useHoldLeft(hold);
-  const child = att.children?.full_name.split(" ")[0] ?? "your child";
+  const child = att.children?.full_name ? babyFirst(att.children.full_name) : "your child";
   const who = col?.full_name ?? "A collector";
 
   const decide = async (approve: boolean) => {
@@ -92,7 +93,7 @@ export default function PickupAlert() {
     <div style={{ marginTop: 16 }}>
       <h1 className="large">Pickup</h1>
       {r ? (r.att.checked_out_at
-        ? <div className="card"><h3>{r.att.children?.full_name ?? "Your child"} was collected at {time(r.att.checked_out_at)}.</h3></div>
+        ? <div className="card"><h3>{r.att.children?.full_name ? baby(r.att.children.full_name) : "Your child"} was collected at {time(r.att.checked_out_at)}.</h3></div>
         : <PickupAlertCard {...r} onChange={reload} />)
         : <div className="card"><p className="muted">No pickup in progress.</p></div>}
       <Link to="/" className="btn secondary block" style={{ marginTop: 12 }}>Back to Today</Link>
