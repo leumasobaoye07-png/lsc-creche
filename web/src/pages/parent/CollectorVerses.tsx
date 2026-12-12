@@ -14,7 +14,7 @@ export default function CollectorVerses({ child, title = "Today's collector vers
   return (
     <div className="card stack">
       <h3>{title}</h3>
-      <p className="muted small" style={{ margin: 0 }}>Send each person their verse. At pickup they sign the register and say it aloud. A new verse is given each day.</p>
+      <p className="muted small" style={{ margin: 0 }}>Send each person their code (the big reference). At pickup they sign the register and say it. The verse text is there to help them memorise scripture. A new one each day.</p>
       {rows.map((r) => (
         <div key={r.collector_id} className="stack" style={{ gap: 6, borderTop: "0.5px solid var(--sep)", paddingTop: 10 }}>
           <div className="row" style={{ alignItems: "center" }}>
@@ -23,7 +23,7 @@ export default function CollectorVerses({ child, title = "Today's collector vers
             <a className="btn" style={{ background: "#25d366", padding: "10px 14px", fontSize: 15, textDecoration: "none" }}
               href={`https://wa.me/${r.phone}?text=${encodeURIComponent(verseMessage(r, child))}`} target="_blank" rel="noreferrer">Send</a>
           </div>
-          <blockquote className="verse"><p>{r.body}</p><cite>{r.ref}</cite></blockquote>
+          <blockquote className="verse"><cite>{r.ref}</cite><p>{r.body}</p></blockquote>
         </div>
       ))}
     </div>
