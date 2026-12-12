@@ -14,8 +14,10 @@ export function renderNote(n: Note): { title: string; body: string; icon: string
   switch (n.kind) {
     case "check_in": return { title: `${c} checked in`, body: `Checked in at ${t}.`, icon: "login", color: "#34c759", to: `/pickup/${p.attendance_id ?? ""}` };
     case "check_out": return { title: `${c} was collected`, body: `By ${p.collector ?? "an authorised collector"} at ${t}${p.fallback ? " (CSL-verified)" : ""}.`, icon: "logout", color: "#007aff", to: "/" };
-    case "release_locked": return { title: `Pickup locked for ${c}`, body: "5 failed attempts. The CSL will call you.", icon: "lock", color: "#ff3b30", to: "/" };
-    case "collector_approved": return { title: "Collector approved", body: `${p.name} can now collect.`, icon: "people", color: "#34c759", to: "/collectors" };
+    case "release_locked": return { title: `Pickup locked for ${c}`, body: `${p.reason === "verse" ? `${p.collector ?? "A collector"}'s verse did not match` : "5 failed attempts"}. The CSL will call you.`, icon: "lock", color: "#ff3b30", to: "/" };
+    case "collector_arrived": return { title: `${p.collector ?? "A collector"} is collecting ${c}`, body: `Verse confirmed at ${t}. Not expected? Tap to stop it.`, icon: "people", color: "#ff9500", to: `/pickup-alert/${p.attendance_id ?? ""}` };
+    case "pickup_alert": return { title: `Pickup locked: ${c}`, body: `${p.reason === "stopped" ? `${p.by ?? "The parent"} tapped Stop on ${p.collector ?? "a collector"}` : `${p.collector ?? "A collector"}'s verse did not match`}. Go to the door.`, icon: "lock", color: "#ff3b30", to: `/staff/release/${p.attendance_id ?? ""}` };
+    case "collector_approved": return { title: "Collector approved", body: `${p.name} can now collect. Send them today's verse from Collectors.`, icon: "people", color: "#34c759", to: "/collectors" };
     case "collector_rejected": return { title: "Collector request declined", body: `${p.name} was not approved.${p.note ? ` ${p.note}` : ""}`, icon: "people", color: "#ff9500", to: "/collectors" };
     case "incident": return { title: `${p.form ?? "Report"}: ${c}`, body: "Please read and acknowledge it.", icon: "doc", color: "#ff3b30", to: "/reports" };
     case "health_note": return { title: `${p.kind === "medication" ? "Medication given" : "Health note"} · ${c}`, body: `${t}${p.note ? ` · ${p.note}` : ""}`, icon: p.kind === "medication" ? "pill" : "thermo", color: "#ff2d55", to: "/" };

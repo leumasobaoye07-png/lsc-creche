@@ -12,6 +12,7 @@ import Onboard from "./pages/Onboard";
 
 const Home = lazy(() => import("./pages/parent/Home"));
 const Pickup = lazy(() => import("./pages/parent/Pickup"));
+const PickupAlert = lazy(() => import("./pages/parent/PickupAlert"));
 const AddChild = lazy(() => import("./pages/parent/AddChild"));
 const Collectors = lazy(() => import("./pages/parent/Collectors"));
 const Incidents = lazy(() => import("./pages/parent/Incidents"));
@@ -138,6 +139,7 @@ function Gate() {
         <Route index element={<Home />} />
         <Route path="children/new" element={<AddChild />} />
         <Route path="pickup/:aid" element={<PinGate><Pickup /></PinGate>} />
+        <Route path="pickup-alert/:aid" element={<PickupAlert />} />
         <Route path="collectors" element={<Collectors />} />
         <Route path="inbox" element={<ParentInbox />} />
         <Route path="reports" element={<Incidents />} />

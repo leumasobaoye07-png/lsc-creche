@@ -16,7 +16,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(fetch(e.request).catch(async () => (await caches.match("/index.html", { ignoreSearch: true })) ?? Response.error()));
 });
 
-interface PushMsg { title?: string; body?: string; url?: string; tag?: string }
+interface PushMsg { title?: string; body?: string; url?: string; tag?: string; urgent?: boolean }
 
 self.addEventListener("push", (e) => {
   let m: PushMsg = {};
@@ -24,6 +24,8 @@ self.addEventListener("push", (e) => {
   e.waitUntil(self.registration.showNotification(m.title ?? "LSC Abuja Crèche", {
     body: m.body ?? "",
     tag: m.tag,
+    requireInteraction: !!m.urgent,
+    ...(m.urgent ? { vibrate: [300, 120, 300, 120, 300], renotify: true } : {}),
     icon: "/icon-192.png",
     badge: "/icon-192.png",
     data: { url: m.url ?? "/" },
