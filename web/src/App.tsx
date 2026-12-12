@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useOutletContext } from "react-router-dom";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { supabase } from "./lib/supabase";
+import { VIEW_KEY, switchView } from "./lib/view";
 import { useUnread } from "./lib/inbox";
 import { isCslRole, isStaffRole } from "./lib/types";
 import { Loading, Nav, SignOut, Tabs, ToastHost } from "./components/ui";
@@ -28,6 +29,7 @@ const More = lazy(() => import("./pages/staff/More"));
 const SigninCode = lazy(() => import("./pages/staff/SigninCode"));
 
 const STAFF_PENDING = (uid: string) => `lsc.staffPending.${uid}`;
+
 
 function ParentLayout() {
   const [unread, refresh] = useUnread(true);
@@ -101,7 +103,8 @@ function Gate() {
   if (!session) return <Login />;
   if (profile && !profile.active) return <><Nav right={<SignOut />} /><div className="app"><div className="alert bad" style={{ marginTop: 20 }}>This account is disabled. Contact the crèche.</div></div></>;
 
-  if (isStaffRole(profile?.role)) {
+  const parentView = isStaffRole(profile?.role) && localStorage.getItem(VIEW_KEY(session.user.id)) === "parent";
+  if (isStaffRole(profile?.role) && !parentView) {
     localStorage.removeItem(STAFF_PENDING(session.user.id));
     const csl = isCslRole(profile?.role), admin = profile?.role === "admin";
     return (
@@ -124,6 +127,7 @@ function Gate() {
   }
 
   if (!familyId) {
+    if (parentView) return <Onboard onStaff={() => switchView(session.user.id, "staff")} />;
     if (profile && (profile.staff_requested_at || localStorage.getItem(STAFF_PENDING(session.user.id)))) return <StaffPending />;
     return <Onboard onStaff={() => { localStorage.setItem(STAFF_PENDING(session.user.id), "1"); setTick((n) => n + 1); }} />;
   }

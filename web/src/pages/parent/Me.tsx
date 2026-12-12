@@ -6,7 +6,8 @@ import { disablePush, enablePush, needsInstallForPush, pushStatus } from "../../
 import { prettyNg } from "../../lib/phone";
 import { supabase, errMsg } from "../../lib/supabase";
 import { age } from "../../lib/format";
-import type { Child } from "../../lib/types";
+import { isStaffRole, type Child } from "../../lib/types";
+import { switchView } from "../../lib/view";
 import { Err, KindTile, LinkCell, Photo } from "../../components/ui";
 import Icon from "../../components/Icon";
 
@@ -67,6 +68,19 @@ export default function Me() {
       </div>
 
       <PushCard />
+
+      <p className="section-h">Crèche staff</p>
+      <div className="group">
+        {isStaffRole(profile?.role)
+          ? <button className="cell link inset" onClick={() => switchView(session!.user.id, "staff")}><KindTile color="#5856d6" icon="door" /><div className="main"><div>Staff app</div><div className="sub">Back to door, log and tools</div></div></button>
+          : profile?.staff_requested_at
+            ? <div className="cell inset"><KindTile color="#8e8e93" icon="clock" /><div className="main"><div>Staff access requested</div><div className="sub">Waiting for the admin or CSL to approve</div></div></div>
+            : <button className="cell link inset" onClick={async () => {
+                if (!confirm("Ask the admin for staff access? You keep your parent account too.")) return;
+                const { error } = await supabase.rpc("request_staff_access", { p_full_name: profile!.full_name });
+                if (error) alert(errMsg(error)); else location.reload();
+              }}><KindTile color="#5856d6" icon="door" /><div className="main"><div>I also work at the crèche</div><div className="sub">Request staff access</div></div></button>}
+      </div>
 
       <p className="section-h">Records</p>
       <div className="group">
