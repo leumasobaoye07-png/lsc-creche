@@ -24,6 +24,7 @@ const Admin = lazy(() => import("./pages/staff/Admin"));
 const Incident = lazy(() => import("./pages/staff/Incident"));
 const Announcements = lazy(() => import("./pages/staff/Announcements"));
 const More = lazy(() => import("./pages/staff/More"));
+const SigninCode = lazy(() => import("./pages/staff/SigninCode"));
 
 const STAFF_PENDING = (uid: string) => `lsc.staffPending.${uid}`;
 
@@ -98,6 +99,7 @@ function Gate() {
           <Route path="more" element={<More />} />
           {csl && <Route path="requests" element={<Requests />} />}
           {(csl || admin) && <Route path="announcements" element={<Announcements />} />}
+          {(csl || admin) && <Route path="signin-code" element={<SigninCode />} />}
           {admin && <Route path="admin" element={<Admin />} />}
         </Route>
         <Route path="*" element={<Navigate to="/staff" replace />} />

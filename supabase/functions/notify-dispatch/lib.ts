@@ -139,6 +139,13 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
         sms: `${b}: ${String(p.title ?? "New announcement")}. Open the app to read.`.slice(0, 160),
         url: "/inbox",
       };
+    case "signin_code_issued":
+      return {
+        title: "Sign-in code issued",
+        body: `${String(p.by ?? "The CSL")} issued a sign-in code for your number at ${t}. Not you? Tell the CSL.`.slice(0, 180),
+        sms: `${b}: a sign-in code was issued for your number at ${t}. Not you? Call CSL: ${ctx.cslPhone}`.slice(0, 160),
+        url: "/inbox",
+      };
     default:
       return { title: b, body: "You have a new notification.", sms: `${b}: open the app for an update.`, url: "/" };
   }
