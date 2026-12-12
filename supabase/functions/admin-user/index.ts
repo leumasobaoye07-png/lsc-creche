@@ -62,6 +62,12 @@ Deno.serve(async (req) => {
   if (action === "change_phone") {
     const n = typeof phone === "string" ? normalizeNg(phone) : null;
     if (!n) return json(400, { error: "Enter a valid Nigerian mobile number." });
+    // A sign-in that never finished sign-up (no profile) is an empty shell: remove it so the number is free.
+    const { data: orphan } = await admin.rpc("admin_orphan_for_phone", { p_phone: n });
+    if (orphan && orphan !== userId) {
+      const { error: oErr } = await admin.auth.admin.deleteUser(orphan as string);
+      if (oErr) return json(500, { error: oErr.message });
+    }
     const { data: taken } = await admin.rpc("admin_phone_taken", { p_phone: n, p_except: userId });
     if (taken) return json(409, { error: "That number already has an account. Use \"Move family\" instead, or deactivate the other account first." });
     const { error } = await admin.auth.admin.updateUserById(userId, { phone: "+" + n, phone_confirm: true });
