@@ -41,7 +41,7 @@ export default function Announcements() {
         <h1 className="large grow">Announcements</h1>
         <button className="sm" style={{ marginBottom: 6 }} onClick={() => setCompose(true)}><Icon name="plus" />New</button>
       </div>
-      <p className="subtitle">Sent as an app notification. No SMS cost.</p>
+      <p className="subtitle">Sent to every parent's Inbox, and as a notification if they turned alerts on.</p>
       <Err msg={err} />
       {!rows ? <Loading /> : rows.length === 0 ? <Empty icon="megaphone" title="No announcements yet" text="Share closures, events and weekly learning goals with parents." /> :
         rows.map((a) => (

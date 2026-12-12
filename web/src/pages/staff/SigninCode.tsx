@@ -5,7 +5,7 @@ import { Err } from "../../components/ui";
 
 interface Issued { code: string; expires_at: string; phone: string; existing_name: string | null; existing_role: string | null }
 
-/** CSL / admin: issue a one-time sign-in code (stand-in for SMS OTP until Termii is live). */
+/** CSL / admin: issue a one-time sign-in code. This is how everyone signs in. */
 export default function SigninCode() {
   const [raw, setRaw] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,13 +32,13 @@ export default function SigninCode() {
   };
 
   const wa = res && `https://wa.me/${res.phone}?text=${encodeURIComponent(
-    `Your LSC Crèche sign-in code is ${res.code}. It works once and expires in 10 minutes. Open https://lsc-creche.vercel.app and enter it with this number. Never share it.`)}`;
+    `Your LSC Abuja Crèche sign-in code is ${res.code}. It works once and expires in 10 minutes. Open https://lsc-creche.vercel.app and enter it with this number. Never share it.`)}`;
   const mmss = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
 
   return (
     <div>
       <h1 className="large">Sign-in code</h1>
-      <p className="muted small">Give a parent a one-time code to sign in while SMS is unavailable. Only issue a code to the number's owner: in person, on a call to that number, or by WhatsApp to that number.</p>
+      <p className="muted small">Everyone signs in with a one-time code from here. Only issue a code to the number's owner: in person, on a call to that number, or by WhatsApp to that number.</p>
       {!res ? (
         <div className="stack">
           <div>

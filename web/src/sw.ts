@@ -21,7 +21,7 @@ interface PushMsg { title?: string; body?: string; url?: string; tag?: string }
 self.addEventListener("push", (e) => {
   let m: PushMsg = {};
   try { m = e.data?.json() ?? {}; } catch { m = { body: e.data?.text() }; }
-  e.waitUntil(self.registration.showNotification(m.title ?? "LSC Crèche", {
+  e.waitUntil(self.registration.showNotification(m.title ?? "LSC Abuja Crèche", {
     body: m.body ?? "",
     tag: m.tag,
     icon: "/icon-192.png",

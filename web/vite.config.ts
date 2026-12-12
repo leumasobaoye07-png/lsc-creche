@@ -12,13 +12,13 @@ export default defineConfig({
       registerType: "autoUpdate",
       injectRegister: false,
       manifest: {
-        name: "LSC Crèche",
+        name: "LSC Abuja Crèche",
         short_name: "LSC Crèche",
-        description: "Safe check-in and pickup for LSC Crèche, Lugbe",
+        description: "Safe check-in and pickup for LSC Abuja Crèche, Lugbe",
         start_url: "/",
         display: "standalone",
-        background_color: "#ffffff",
-        theme_color: "#1f3a5f",
+        background_color: "#0e2850",
+        theme_color: "#14366b",
         icons: [
           { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "/icon-512.png", sizes: "512x512", type: "image/png" },

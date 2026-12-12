@@ -24,7 +24,7 @@ export function renderNote(n: Note): { title: string; body: string; icon: string
     case "staff_approved": return { title: "Staff access approved", body: "Open the app to start.", icon: "check", color: "#34c759", to: "/staff" };
     case "staff_declined": return { title: "Staff request declined", body: "Speak to the crèche admin if this is a mistake.", icon: "x", color: "#ff3b30", to: "/" };
     case "signin_code_issued": return { title: "Sign-in code issued", body: `${p.by ?? "The CSL"} issued a sign-in code for your number at ${t}. Not you? Tell the CSL.`, icon: "key", color: "#ff9500", to: "/inbox" };
-    default: return { title: "LSC Crèche", body: "You have an update.", icon: "bell", color: "#8e8e93", to: "/" };
+    default: return { title: "LSC Abuja Crèche", body: "You have an update.", icon: "bell", color: "#8e8e93", to: "/" };
   }
 }
 
