@@ -94,6 +94,7 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
     const phone = normalizeNg(f.phone);
     if (f.full_name.trim().length < 3 || !f.relationship.trim()) { setErr("Name and relationship are required."); return; }
     if (!phone) { setErr("Enter a valid Nigerian mobile number for them."); return; }
+    if (f.kind === "permanent" && !photo) { setErr("Regular collectors need a photo. Staff use it to recognise them after their first pickup."); return; }
     if (f.reason.trim().length < 5) { setErr("Give a short reason."); return; }
     const today = lagosToday();
     // Dates only: start of day / end of day, Lagos time. Today → server stamps now().
@@ -123,8 +124,8 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
       <div><label>Full name *</label><input value={f.full_name} onChange={set("full_name")} /></div>
       <div><label>Mobile number *</label><input inputMode="tel" value={f.phone} onChange={set("phone")} placeholder="0803 123 4567" /></div>
       <div><label>Relationship to child *</label><input value={f.relationship} onChange={set("relationship")} placeholder="Aunt, driver, nanny…" /></div>
-      <PhotoInput label="Their photo (recommended)" onFile={setPhoto} />
-      {!photo && <p className="muted small" style={{ margin: 0 }}>No photo handy? You can still send the request. At pickup, staff will describe what they look like in your alert. Tap Stop if it doesn't match.</p>}
+      <PhotoInput label={f.kind === "permanent" ? "Their photo *" : "Their photo (recommended)"} onFile={setPhoto} />
+      {!photo && f.kind === "one_off" && <p className="muted small" style={{ margin: 0 }}>No photo handy? You can still send the request. At pickup, staff will describe what they look like in your alert. Tap Stop if it doesn't match.</p>}
       {f.kind === "one_off"
         ? <div className="grid2">
             <div><label>Pickup day</label><input type="date" min={lagosToday()} value={f.day} onChange={set("day")} /></div>

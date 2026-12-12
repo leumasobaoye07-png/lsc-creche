@@ -26,6 +26,7 @@ export default function Release() {
   const [via, setVia] = useState<"qr" | "code">(loc.state?.via ?? "code");
   const [scan, setScan] = useState(false);
   const [signed, setSigned] = useState(false);
+  const [face, setFace] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -43,7 +44,7 @@ export default function Release() {
   useEffect(() => { load(); }, [aid]);
 
   const collector = useMemo(() => row?.collectors.find((c) => c.id === collectorId), [row, collectorId]);
-  useEffect(() => { setSigned(false); }, [collectorId]);
+  useEffect(() => { setSigned(false); setFace(false); }, [collectorId]);
 
   if (row === undefined) return <Loading />;
   if (!row) return <div className="card"><Err msg={err} /><h3>Child not found in today's session</h3><Link to="/staff">Back</Link></div>;
@@ -56,13 +57,13 @@ export default function Release() {
 
   const nonGuardian = !!collector && collector.kind !== "guardian" && !trusted.has(collector.id);
   const withCode = via === "qr" && /^\d{6}$/.test(code);
-  const canRelease = !!collector && !nonGuardian && signed && !row.release_locked;
+  const canRelease = !!collector && !nonGuardian && signed && (collector.kind === "guardian" || face) && !row.release_locked;
 
   const release = async () => {
     setBusy(true); setErr(null);
     if (!withCode) {
       const { error } = await supabase.rpc("release_to_guardian", {
-        p_attendance_id: aid, p_collector_id: collectorId, p_register_signed: signed,
+        p_attendance_id: aid, p_collector_id: collectorId, p_face_confirmed: face, p_register_signed: signed,
       });
       setBusy(false);
       if (error) { setErr(errMsg(error)); load(); return; }
@@ -127,6 +128,8 @@ export default function Release() {
               {collector.valid_to && <div className="muted small">Valid until {dateTime(collector.valid_to)}</div>}</div>
           </div>
           {withCode && <div className="pill ok">QR scanned</div>}
+          {collector.kind !== "guardian" && <label className="check"><input type="checkbox" checked={face} onChange={(e) => setFace(e.target.checked)} />
+            <span>Their face matches this photo.</span></label>}
           <label className="check"><input type="checkbox" checked={signed} onChange={(e) => setSigned(e.target.checked)} />
             <span>They signed the register.</span></label>
           <Err msg={err} />

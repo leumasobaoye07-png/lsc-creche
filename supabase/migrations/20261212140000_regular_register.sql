@@ -1,12 +1,13 @@
 -- Samuel (2026-12-12): a regular collector proves themselves once with the verse.
 -- After one verse (or CSL-verified) pickup they collect like a parent: sign the
 -- register, staff tap Release, every guardian is alerted instantly.
+-- Samuel (later): regulars must have a photo on file; staff tick the face match.
 
 create or replace function private.is_trusted_regular(p_collector uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (
     select 1 from public.collectors c
-    where c.id = p_collector and c.kind = 'permanent' and c.status = 'active'
+    where c.id = p_collector and c.kind = 'permanent' and c.status = 'active' and c.photo_path is not null
       and now() >= c.valid_from and (c.valid_to is null or c.valid_to > now())
       and exists (select 1 from public.attendance a
                   where a.released_to_collector_id = c.id and a.release_method in ('verse', 'fallback')))
@@ -43,6 +44,7 @@ begin
   select * into c from public.collectors where id = p_collector_id and family_id = a.family_id and status = 'active'
      and (kind = 'guardian' or private.is_trusted_regular(id));
   if not found then raise exception 'this person must give their verse code'; end if;
+  if c.kind <> 'guardian' and not coalesce(p_face_confirmed, false) then raise exception 'check their face against the photo'; end if;
 
   update public.pickup_tokens set revoked_at = now()
    where attendance_id = p_attendance_id and used_at is null and revoked_at is null;
