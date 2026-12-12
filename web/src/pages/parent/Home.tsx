@@ -119,10 +119,13 @@ export default function Home() {
           {!child.consent_signed_at && <div className="alert warn">Consent is missing. The crèche can't check {child.full_name.split(" ")[0]} in.</div>}
           {inNow && (a!.release_locked
             ? <div className="alert bad" style={{ marginBottom: 0 }}>Pickup is locked. The CSL will call you to verify before anyone collects.</div>
-            : <Link className="btn block" style={{ marginTop: 14 }} to={`/pickup/${a!.id}`}><Icon name="qr" />Show pickup code</Link>)}
+            : <div style={{ marginTop: 14 }}>
+                <p className="muted small" style={{ margin: "0 0 6px" }}>To collect, just sign the register at the door. Sending someone else? Give them their verse.</p>
+                <Link className="btn secondary block" to={`/pickup/${a!.id}`}><Icon name="qr" />Pickup code &amp; verses</Link>
+              </div>)}
           {a?.checked_out_at && (
             <p className="muted small" style={{ margin: "12px 0 0" }}>
-              Collected by <b>{cols[a.released_to_collector_id ?? ""]?.full_name ?? "an authorised collector"}</b>{a.release_method === "fallback" ? " (CSL-verified)" : a.release_method === "verse" ? " (verse confirmed)" : ""}.
+              Collected by <b>{cols[a.released_to_collector_id ?? ""]?.full_name ?? "an authorised collector"}</b>{a.release_method === "fallback" ? " (CSL-verified)" : a.release_method === "verse" ? " (verse confirmed)" : a.release_method === "register" ? " (signed register)" : ""}.
             </p>
           )}
         </div>

@@ -78,7 +78,7 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
       const fb = p.fallback ? " (CSL-verified release)" : "";
       return {
         title: `${child} has been collected`,
-        body: `Collected by ${who} at ${t}${fb}.`,
+        body: `Collected by ${who} at ${t}${fb}. Not expected? Call the CSL now.`,
         sms: `${b}: ${child} collected by ${who} at ${t}${fb}. Not expected? Call CSL now: ${ctx.cslPhone}`,
         url: `/inbox`,
       };

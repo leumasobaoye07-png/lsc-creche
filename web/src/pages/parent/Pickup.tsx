@@ -76,8 +76,8 @@ export default function Pickup() {
   return (
     <>
     <div className="card center stack" style={{ marginTop: 16 }}>
-      <h3>Pickup code{childName ? ` for ${childName}` : ""}</h3>
-      <p className="muted small">Show this to staff at the door. Never send a screenshot: the code changes every {STEP} seconds.</p>
+      <h3>Collecting {childName || "your child"} yourself?</h3>
+      <p className="muted small">Just sign the register at the door. Staff check your face and release. Only show this code if staff ask for it. Never send a screenshot: it changes every {STEP} seconds.</p>
       {qr && <img className="qr" src={qr} alt="Pickup QR code" />}
       <div className="code" aria-live="polite">{code.slice(0, 3)} {code.slice(3)}</div>
       <div className="bar"><div style={{ width: `${(left / STEP) * 100}%` }} /></div>
