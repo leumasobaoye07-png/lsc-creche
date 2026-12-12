@@ -86,7 +86,7 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
             {collector.valid_to && <div className="muted small">Valid until {dateTime(collector.valid_to)}</div>}</div>
         </div>
         {noPhoto
-          ? <div className="alert warn" style={{ margin: 0 }}><b>No photo on file.</b> After they say the verse, tick what they look like. The parent gets the description.</div>
+          ? <div className="alert warn" style={{ margin: 0 }}><b>No photo on file.</b> After they give their code, tick what they look like. The parent gets the description.</div>
           : <label className="check"><input type="checkbox" checked={photoOk} onChange={(e) => setPhotoOk(e.target.checked)} />
               <span>Their face matches this photo.</span></label>}
         <label className="check"><input type="checkbox" checked={idOk} onChange={(e) => setIdOk(e.target.checked)} />
@@ -95,10 +95,10 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
 
       {!hold && (
         <div className="card stack verse-card">
-          <h3>3. Ask them to say their verse</h3>
+          <h3>3. Ask them for their code</h3>
           <p className="muted small" style={{ margin: 0 }}>Don't read it out or show this screen. Let them say it first.</p>
-          <blockquote className="verse"><p>{v.body}</p><cite>{v.ref}</cite></blockquote>
-          <p className="muted small" style={{ margin: 0 }}>Small slips in wording are fine. A different verse is not.</p>
+          <blockquote className="verse"><cite>{v.ref}</cite><p>{v.body}</p></blockquote>
+          <p className="muted small" style={{ margin: 0 }}>They must say this reference (book, chapter, verse). A different reference = Doesn't match.</p>
           {noPhoto && (
             <div className="stack" style={{ gap: 10 }}>
               <b>Describe them (at least {MIN_FEATURES})</b>

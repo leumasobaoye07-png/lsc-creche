@@ -47,7 +47,7 @@ describe("verse pickup", () => {
     const m = verseMessage({ full_name: "Grace Okafor", ref: "Psalms 23:1", body: "The LORD is my shepherd; I shall not want." }, "Tobi");
     expect(m).toContain("Hello Grace");
     expect(m).toContain("collect Tobi");
-    expect(m).toContain("(Psalms 23:1)");
+    expect(m).toContain("*Psalms 23:1*");
   });
 });
 
