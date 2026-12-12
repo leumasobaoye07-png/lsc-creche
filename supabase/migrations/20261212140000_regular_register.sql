@@ -27,8 +27,7 @@ end $$;
 revoke all on function public.trusted_regulars(uuid) from public, anon;
 grant execute on function public.trusted_regulars(uuid) to authenticated;
 
-drop function if exists public.release_to_guardian(uuid, uuid, boolean, boolean);
-create function public.release_to_guardian(p_attendance_id uuid, p_collector_id uuid,
+create or replace function public.release_to_guardian(p_attendance_id uuid, p_collector_id uuid,
   p_face_confirmed boolean default null, p_register_signed boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a record; c record;
@@ -62,24 +61,11 @@ end $$;
 revoke all on function public.release_to_guardian(uuid, uuid, boolean, boolean) from public, anon;
 grant execute on function public.release_to_guardian(uuid, uuid, boolean, boolean) to authenticated;
 
--- Parent list: flag regulars who no longer need a code.
-drop function if exists public.my_collector_verses();
-create function public.my_collector_verses()
-returns table(collector_id uuid, full_name text, phone text, relationship text, kind public.collector_kind,
-              valid_from timestamptz, valid_to timestamptz, ref text, body text, trusted boolean)
-language plpgsql security definer set search_path = public as $$
-begin
-  return query
-    select c.id, c.full_name, c.phone, c.relationship, c.kind, c.valid_from, c.valid_to, v.ref, v.body,
-           private.is_trusted_regular(c.id)
-    from public.collectors c
-    cross join lateral (select private.collector_verse(c.id) as vid) x
-    join private.verses v on v.id = x.vid
-    where c.family_id in (select public.my_family_ids())
-      and c.kind <> 'guardian' and c.status = 'active'
-      and c.valid_from < ((private.lagos_today() + 1)::timestamp at time zone 'Africa/Lagos')
-      and (c.valid_to is null or c.valid_to > now())
-    order by c.full_name;
-end $$;
-revoke all on function public.my_collector_verses() from public, anon;
-grant execute on function public.my_collector_verses() to authenticated;
+-- Parent list: which of my collectors no longer need a code.
+create or replace function public.my_trusted_collectors() returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select c.id from public.collectors c
+   where c.family_id in (select public.my_family_ids()) and private.is_trusted_regular(c.id)
+$$;
+revoke all on function public.my_trusted_collectors() from public, anon;
+grant execute on function public.my_trusted_collectors() to authenticated;

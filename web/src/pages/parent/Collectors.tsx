@@ -154,7 +154,7 @@ export function PickupRules() {
         <li><b>Regular collector without a photo:</b> needs a new code every day. It appears here each day automatically; send it to them by WhatsApp.</li>
         <li><b>One-day collector:</b> one code for that day only.</li>
       </ul>
-      <p className="muted small" style={{ margin: 0 }}>Collectors sign the register, say the code (e.g. Psalm 34:14) and bring a photo ID. You get an alert with a Stop button.</p>
+      <p className="muted small" style={{ margin: 0 }}>Collectors sign the register and say the code (e.g. Psalm 34:14). You get an alert with a Stop button.</p>
     </div>
   );
 }

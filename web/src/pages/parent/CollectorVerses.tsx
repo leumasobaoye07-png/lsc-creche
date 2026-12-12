@@ -9,7 +9,12 @@ interface Row { collector_id: string; full_name: string; phone: string; relation
 /** Today's verse for each approved collector. Picked by the app at random; the parent forwards it. */
 export default function CollectorVerses({ child, title = "Today's collector verses" }: { child?: string; title?: string }) {
   const [rows, setRows] = useState<Row[] | null>(null);
-  useEffect(() => { supabase.rpc("my_collector_verses").then(({ data }) => setRows((data as Row[]) ?? [])); }, []);
+  useEffect(() => {
+    Promise.all([supabase.rpc("my_collector_verses"), supabase.rpc("my_trusted_collectors")]).then(([v, t]) => {
+      const trusted = new Set((t.data as string[] | null) ?? []);
+      setRows(((v.data as Row[]) ?? []).map((r) => ({ ...r, trusted: trusted.has(r.collector_id) })));
+    });
+  }, []);
   if (!rows?.length) return null;
   return (
     <div className="card stack">
