@@ -4,6 +4,7 @@ import { useAuth } from "../../lib/auth";
 import { prettyNg } from "../../lib/phone";
 import type { AppUser, Role } from "../../lib/types";
 import { Err, Loading } from "../../components/ui";
+import StaffQueue from "../../components/StaffQueue";
 
 const ROLES: { v: Role; l: string }[] = [
   { v: "parent", l: "Parent" }, { v: "staff", l: "Staff" }, { v: "deputy_csl", l: "Deputy CSL" },
@@ -36,7 +37,9 @@ export default function Admin() {
   return (
     <div>
       <h1 className="large">People</h1>
-      <p className="muted small">New staff sign in, choose "I'm crèche staff", then appear here as Parent. Promote them below. Only one CSL at a time.</p>
+      <StaffQueue admin />
+      <p className="section-h">Everyone</p>
+      <p className="muted small">Change anyone's role here. Only one CSL at a time.</p>
       <Err msg={err} />{ok && <div className="alert ok">{ok}</div>}
       <input placeholder="Search name or phone" value={q} onChange={(e) => setQ(e.target.value)} />
       {list.map((u) => (

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useOutletContext } from "react-router-dom";
 import { AuthProvider, useAuth } from "./lib/auth";
+import { supabase } from "./lib/supabase";
 import { useUnread } from "./lib/inbox";
 import { isCslRole, isStaffRole } from "./lib/types";
 import { Loading, Nav, SignOut, Tabs, ToastHost } from "./components/ui";
@@ -43,11 +44,26 @@ function ParentLayout() {
   );
 }
 
+/** Pending staff sign-ups, for the CSL / admin tab badge. */
+function usePendingStaff(enabled: boolean): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    const load = async () => { const { data } = await supabase.rpc("pending_staff_requests"); setN(Array.isArray(data) ? data.length : 0); };
+    load();
+    const t = setInterval(load, 60_000);
+    return () => clearInterval(t);
+  }, [enabled]);
+  return n;
+}
+
 function StaffLayout() {
   const { profile } = useAuth();
-  const items = [{ to: "/staff", label: "Door", icon: "door", end: true }, { to: "/staff/log", label: "Daily log", icon: "list" }];
-  if (isCslRole(profile?.role)) items.push({ to: "/staff/requests", label: "Requests", icon: "people" });
-  items.push({ to: "/staff/more", label: "More", icon: "more" });
+  const csl = isCslRole(profile?.role), admin = profile?.role === "admin";
+  const pending = usePendingStaff(csl || admin);
+  const items: { to: string; label: string; icon: string; end?: boolean; badge?: number }[] = [{ to: "/staff", label: "Door", icon: "door", end: true }, { to: "/staff/log", label: "Daily log", icon: "list" }];
+  if (csl) items.push({ to: "/staff/requests", label: "Requests", icon: "people", badge: pending });
+  items.push({ to: "/staff/more", label: "More", icon: "more", badge: admin && !csl ? pending : undefined });
   return (
     <>
       <div className="app wide top"><Suspense fallback={<Loading />}><Outlet /></Suspense></div>
@@ -65,8 +81,8 @@ function StaffPending() {
       <div className="app">
         <div className="empty">
           <h1 className="large">Almost there</h1>
-          <p className="muted">Ask the crèche admin to approve your staff access. This screen updates by itself.</p>
-          <button className="link" onClick={() => { localStorage.removeItem(STAFF_PENDING(session!.user.id)); location.reload(); }}>I'm actually a parent</button>
+          <p className="muted">Your request has gone to the admin and the CSL. This screen updates by itself once you're approved.</p>
+          <button className="link" onClick={async () => { await supabase.rpc("cancel_staff_request"); localStorage.removeItem(STAFF_PENDING(session!.user.id)); location.reload(); }}>I'm actually a parent</button>
         </div>
       </div>
     </>
@@ -108,7 +124,7 @@ function Gate() {
   }
 
   if (!familyId) {
-    if (profile && localStorage.getItem(STAFF_PENDING(session.user.id))) return <StaffPending />;
+    if (profile && (profile.staff_requested_at || localStorage.getItem(STAFF_PENDING(session.user.id)))) return <StaffPending />;
     return <Onboard onStaff={() => { localStorage.setItem(STAFF_PENDING(session.user.id), "1"); setTick((n) => n + 1); }} />;
   }
 

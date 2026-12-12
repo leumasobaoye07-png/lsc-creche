@@ -5,6 +5,7 @@ import { prettyNg } from "../../lib/phone";
 import { dateTime } from "../../lib/format";
 import type { CollectorRequest } from "../../lib/types";
 import { Err, Loading, Photo } from "../../components/ui";
+import StaffQueue from "../../components/StaffQueue";
 
 type Req = CollectorRequest & { families: { name: string } | null };
 
@@ -39,8 +40,9 @@ export default function Requests() {
   return (
     <div>
       <h1 className="large">Requests</h1>
+      <StaffQueue admin={false} />
       <Err msg={err} />
-      {rows.length === 0 && <p className="muted">No pending requests.</p>}
+      {rows.length === 0 && <p className="muted">No pending collector requests.</p>}
       {rows.map((r) => (
         <div className="card stack" key={r.id}>
           <div className="row">

@@ -139,6 +139,12 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
         sms: `${b}: ${String(p.title ?? "New announcement")}. Open the app to read.`.slice(0, 160),
         url: "/inbox",
       };
+    case "staff_request":
+      return { title: "Staff sign-up waiting", body: `${String(p.name ?? "Someone")} asked for staff access.`, sms: `${b}: ${String(p.name ?? "Someone")} asked for staff access. Open the app to approve.`.slice(0, 160), url: "/staff/admin" };
+    case "staff_approved":
+      return { title: "Staff access approved", body: "Open the app to start.", sms: `${b}: your staff access is approved. Open the app.`, url: "/staff" };
+    case "staff_declined":
+      return { title: "Staff request declined", body: "Speak to the crèche admin if this is a mistake.", sms: `${b}: your staff access request was declined.`, url: "/" };
     case "signin_code_issued":
       return {
         title: "Sign-in code issued",
