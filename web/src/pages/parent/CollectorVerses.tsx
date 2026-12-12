@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { prettyNg } from "../../lib/phone";
 import { verseMessage } from "../../lib/verse";
+import { time } from "../../lib/format";
 
-interface Row { collector_id: string; full_name: string; phone: string; relationship: string; kind: string; valid_to: string | null; ref: string; body: string }
+interface Row { collector_id: string; full_name: string; phone: string; relationship: string; kind: string; valid_from: string; valid_to: string | null; ref: string; body: string }
 
 /** Today's verse for each approved collector. Picked by the app at random; the parent forwards it. */
 export default function CollectorVerses({ child, title = "Today's collector verses" }: { child?: string; title?: string }) {
@@ -17,7 +18,8 @@ export default function CollectorVerses({ child, title = "Today's collector vers
       {rows.map((r) => (
         <div key={r.collector_id} className="stack" style={{ gap: 6, borderTop: "0.5px solid var(--sep)", paddingTop: 10 }}>
           <div className="row" style={{ alignItems: "center" }}>
-            <div className="grow"><b>{r.full_name}</b><div className="muted small">{r.relationship} · {prettyNg(r.phone)}</div></div>
+            <div className="grow"><b>{r.full_name}</b><div className="muted small">{r.relationship} · {prettyNg(r.phone)}</div>
+              {new Date(r.valid_from).getTime() > Date.now() && <div className="muted small">Can collect from {time(r.valid_from)}</div>}</div>
             <a className="btn" style={{ background: "#25d366", padding: "10px 14px", fontSize: 15, textDecoration: "none" }}
               href={`https://wa.me/${r.phone}?text=${encodeURIComponent(verseMessage(r, child))}`} target="_blank" rel="noreferrer">Send</a>
           </div>

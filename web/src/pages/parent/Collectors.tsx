@@ -95,15 +95,16 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
     if (!phone) { setErr("Enter a valid Nigerian mobile number for them."); return; }
     if (f.reason.trim().length < 5) { setErr("Give a short reason."); return; }
     if (f.kind === "one_off" && !f.to) { setErr("Set when this one-time permission ends."); return; }
-    const from = f.from ? lagosLocalToIso(f.from) : new Date().toISOString();
+    // No start chosen: let the server stamp now(). Phone clocks are often wrong.
+    const from = f.from ? lagosLocalToIso(f.from) : null;
     const to = f.to ? lagosLocalToIso(f.to) : null;
-    if (to && to <= from) { setErr("End time must be after start time."); return; }
+    if (to && to <= (from ?? new Date().toISOString())) { setErr("End time must be after start time."); return; }
     setBusy(true); setErr(null);
     try {
       const path = photo ? await uploadPhoto(familyId, "collector", photo) : null;
       const { error } = await supabase.from("collector_requests").insert({
         family_id: familyId, requested_by: uid, kind: f.kind, full_name: f.full_name.trim(), phone,
-        relationship: f.relationship.trim(), photo_path: path, valid_from: from, valid_to: to, reason: f.reason.trim(),
+        relationship: f.relationship.trim(), photo_path: path, ...(from ? { valid_from: from } : {}), valid_to: to, reason: f.reason.trim(),
       });
       if (error) throw error;
       onDone();
