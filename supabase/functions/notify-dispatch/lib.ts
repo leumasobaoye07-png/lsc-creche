@@ -70,9 +70,9 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
     case "check_in":
       return {
         title: `${child} checked in`,
-        body: `Checked in at ${t}. Your pickup code is in the app.`,
-        sms: `${b}: ${child} checked in at ${t}. Open the app for your pickup code.`,
-        url: `/pickup/${p.attendance_id ?? ""}`,
+        body: `Checked in at ${t}. Someone else collecting today? Their code is in Collectors.`,
+        sms: `${b}: ${child} checked in at ${t}. Someone else collecting? Their code is in the app.`,
+        url: `/collectors`,
       };
     case "check_out": {
       const who = String(p.collector ?? "an authorised collector");

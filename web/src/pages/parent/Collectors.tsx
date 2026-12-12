@@ -63,6 +63,7 @@ export default function Collectors() {
         </div>
       ))}
       <CollectorVerses />
+      <PickupRules />
       {!show ? <button className="block" onClick={() => setShow(true)}>+ Request a new collector</button>
         : <NewRequest familyId={familyId!} uid={session!.user.id} onDone={() => { setShow(false); load(); }} onCancel={() => setShow(false)} />}
 
@@ -94,7 +95,6 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
     const phone = normalizeNg(f.phone);
     if (f.full_name.trim().length < 3 || !f.relationship.trim()) { setErr("Name and relationship are required."); return; }
     if (!phone) { setErr("Enter a valid Nigerian mobile number for them."); return; }
-    if (f.kind === "permanent" && !photo) { setErr("Regular collectors need a photo. Staff use it to recognise them after their first pickup."); return; }
     if (f.reason.trim().length < 5) { setErr("Give a short reason."); return; }
     const today = lagosToday();
     // Dates only: start of day / end of day, Lagos time. Today → server stamps now().
@@ -124,8 +124,8 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
       <div><label>Full name *</label><input value={f.full_name} onChange={set("full_name")} /></div>
       <div><label>Mobile number *</label><input inputMode="tel" value={f.phone} onChange={set("phone")} placeholder="0803 123 4567" /></div>
       <div><label>Relationship to child *</label><input value={f.relationship} onChange={set("relationship")} placeholder="Aunt, driver, nanny…" /></div>
-      <PhotoInput label={f.kind === "permanent" ? "Their photo *" : "Their photo (recommended)"} onFile={setPhoto} />
-      {!photo && f.kind === "one_off" && <p className="muted small" style={{ margin: 0 }}>No photo handy? You can still send the request. At pickup, staff will describe what they look like in your alert. Tap Stop if it doesn't match.</p>}
+      <PhotoInput label="Their photo (recommended)" onFile={setPhoto} />
+      {!photo && <p className="muted small" style={{ margin: 0 }}>No photo handy? You can still send the request. At pickup, staff will describe what they look like in your alert. Tap Stop if it doesn't match.</p>}
       {f.kind === "one_off"
         ? <div className="grid2">
             <div><label>Pickup day</label><input type="date" min={lagosToday()} value={f.day} onChange={set("day")} /></div>
@@ -136,10 +136,25 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
             <div><label>Ending (optional)</label><input type="date" min={f.from || lagosToday()} value={f.to} onChange={set("to")} /></div>
           </div>}
       <div><label>Reason *</label><textarea rows={2} value={f.reason} onChange={set("reason")} /></div>
-      <p className="muted small">Once the CSL approves, the app gives them a Bible verse each day they're allowed to collect. You send it by WhatsApp. At the door they sign the register and say the verse reference (e.g. Psalm 34:14), and you get an alert with a Stop button. They must bring a photo ID. Regular collectors only need the code the first time; after that they just sign the register.</p>
       <Err msg={err} />
       <div className="row"><button className="grow" disabled={busy} onClick={submit}>{busy ? "Sending…" : "Send for approval"}</button>
         <button className="secondary" onClick={onCancel}>Cancel</button></div>
+    </div>
+  );
+}
+
+/** Plain-language pickup rules, shown wherever parents manage collectors. */
+export function PickupRules() {
+  return (
+    <div className="card stack" style={{ gap: 6 }}>
+      <h3 style={{ margin: 0 }}>How pickup works</h3>
+      <ul className="small" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.5 }}>
+        <li><b>You (parent):</b> sign the register. Staff release and you get an alert.</li>
+        <li><b>Regular collector with a photo:</b> says their code on the first pickup only. After that they just sign the register and staff check their face.</li>
+        <li><b>Regular collector without a photo:</b> needs a new code every day. It appears here each day automatically; send it to them by WhatsApp.</li>
+        <li><b>One-day collector:</b> one code for that day only.</li>
+      </ul>
+      <p className="muted small" style={{ margin: 0 }}>Collectors sign the register, say the code (e.g. Psalm 34:14) and bring a photo ID. You get an alert with a Stop button.</p>
     </div>
   );
 }
