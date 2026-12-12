@@ -97,7 +97,7 @@ export function PhotoInput({ onFile, label, required }: { onFile: (f: File | nul
       <label className="row" style={{ cursor: "pointer", margin: 0 }}>
         {preview ? <img src={preview} className="avatar xl" alt="" /> : <div className="avatar xl" style={{ display: "grid", placeItems: "center", color: "var(--label2)" }}><Icon name="person" size={34} /></div>}
         <span className="btn sm tinted">{preview ? "Retake photo" : "Take photo"}</span>
-        <input type="file" accept="image/*" capture="user" required={required} style={{ display: "none" }}
+        <input type="file" accept="image/*" required={required} style={{ display: "none" }}
           onChange={(e) => {
             const f = e.target.files?.[0] ?? null;
             onFile(f);
