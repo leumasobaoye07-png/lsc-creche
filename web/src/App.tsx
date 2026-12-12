@@ -63,7 +63,7 @@ function StaffLayout() {
   const { profile } = useAuth();
   const csl = isCslRole(profile?.role), admin = profile?.role === "admin";
   const pending = usePendingStaff(csl || admin);
-  const items: { to: string; label: string; icon: string; end?: boolean; badge?: number }[] = [{ to: "/staff", label: "Door", icon: "door", end: true }, { to: "/staff/log", label: "Daily log", icon: "list" }];
+  const items: { to: string; label: string; icon: string; end?: boolean; badge?: number }[] = [{ to: "/staff", label: "Check-in", icon: "door", end: true }, { to: "/staff/log", label: "Daily log", icon: "list" }];
   if (csl) items.push({ to: "/staff/requests", label: "Requests", icon: "people", badge: pending });
   items.push({ to: "/staff/more", label: "More", icon: "more", badge: admin && !csl ? pending : undefined });
   return (
