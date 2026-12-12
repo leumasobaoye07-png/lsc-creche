@@ -3,6 +3,7 @@ import { supabase, errMsg } from "../lib/supabase";
 import { normalizeNg, prettyNg } from "../lib/phone";
 import { isTestNumber, signInWithCslCode } from "../lib/codeSignin";
 import { Err } from "../components/ui";
+import { needsInstallForPush } from "../lib/push";
 
 export default function Login() {
   const [raw, setRaw] = useState("");
@@ -45,6 +46,12 @@ export default function Login() {
         <h1 className="large" style={{ margin: 0 }}>LSC Abuja Crèche</h1>
         <p className="subtitle" style={{ marginTop: 6 }}>Safe check-in and pickup.<br />Excellence in care.</p>
       </div>
+      {needsInstallForPush() && (
+        <div className="alert warn" style={{ marginBottom: 16 }}>
+          <b>On iPhone, install the app first.</b> Tap <b>Share</b>, then <b>Add to Home Screen</b>. Open LSC Crèche from your Home Screen and sign in there.
+          Signing in here in Safari won't carry over, so you'd need a second code. Alerts also only work in the Home Screen app.
+        </div>
+      )}
       {!phone ? (
         <div className="stack">
           <div>
