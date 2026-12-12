@@ -122,7 +122,7 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
       <div><label>Mobile number *</label><input inputMode="tel" value={f.phone} onChange={set("phone")} placeholder="0803 123 4567" /></div>
       <div><label>Relationship to child *</label><input value={f.relationship} onChange={set("relationship")} placeholder="Aunt, driver, nanny…" /></div>
       <PhotoInput label="Their photo (recommended)" onFile={setPhoto} />
-      {!photo && <p className="muted small" style={{ margin: 0 }}>No photo handy? You can still send the request. But at pickup, staff can't release your child until you tap <b>Approve</b> on the alert.</p>}
+      {!photo && <p className="muted small" style={{ margin: 0 }}>No photo handy? You can still send the request. At pickup, staff will describe what they look like in your alert. Tap Stop if it doesn't match.</p>}
       <div className="grid2">
         <div><label>From</label><input type="datetime-local" value={f.from} onChange={set("from")} /></div>
         <div><label>Until{f.kind === "one_off" ? " *" : ""}</label><input type="datetime-local" value={f.to} onChange={set("to")} /></div>
