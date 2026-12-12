@@ -4,7 +4,7 @@ import { prettyNg } from "../../lib/phone";
 import { verseMessage } from "../../lib/verse";
 import { time } from "../../lib/format";
 
-interface Row { collector_id: string; full_name: string; phone: string; relationship: string; kind: string; valid_from: string; valid_to: string | null; ref: string; body: string }
+interface Row { collector_id: string; full_name: string; phone: string; relationship: string; kind: string; valid_from: string; valid_to: string | null; ref: string; body: string; trusted?: boolean }
 
 /** Today's verse for each approved collector. Picked by the app at random; the parent forwards it. */
 export default function CollectorVerses({ child, title = "Today's collector verses" }: { child?: string; title?: string }) {
@@ -20,10 +20,12 @@ export default function CollectorVerses({ child, title = "Today's collector vers
           <div className="row" style={{ alignItems: "center" }}>
             <div className="grow"><b>{r.full_name}</b><div className="muted small">{r.relationship} · {prettyNg(r.phone)}</div>
               {new Date(r.valid_from).getTime() > Date.now() && <div className="muted small">Can collect from {time(r.valid_from)}</div>}</div>
-            <a className="btn" style={{ background: "#25d366", padding: "10px 14px", fontSize: 15, textDecoration: "none" }}
-              href={`https://wa.me/${r.phone}?text=${encodeURIComponent(verseMessage(r, child))}`} target="_blank" rel="noreferrer">Send</a>
+            {!r.trusted && <a className="btn" style={{ background: "#25d366", padding: "10px 14px", fontSize: 15, textDecoration: "none" }}
+              href={`https://wa.me/${r.phone}?text=${encodeURIComponent(verseMessage(r, child))}`} target="_blank" rel="noreferrer">Send</a>}
           </div>
-          <blockquote className="verse"><cite>{r.ref}</cite><p>{r.body}</p></blockquote>
+          {r.trusted
+            ? <p className="muted small" style={{ margin: 0 }}>Verified on their first pickup. No code needed now: they just sign the register. You'll get an alert each time.</p>
+            : <blockquote className="verse"><cite>{r.ref}</cite><p>{r.body}</p></blockquote>}
         </div>
       ))}
     </div>

@@ -31,6 +31,10 @@ export default function Release() {
   const [done, setDone] = useState<string | null>(null);
   const [fallback, setFallback] = useState(false);
 
+  const [trusted, setTrusted] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    supabase.rpc("trusted_regulars", { p_attendance_id: aid }).then(({ data }) => setTrusted(new Set((data as string[] | null) ?? [])));
+  }, [aid]);
   const load = async () => {
     const { data, error } = await supabase.rpc("door_roster");
     if (error) { setErr(errMsg(error)); setRow(null); return; }
@@ -50,7 +54,7 @@ export default function Release() {
     </div>);
   if (row.checked_out_at) return <div className="card"><h3>{baby(row.child_name)} was already collected at {dateTime(row.checked_out_at)}.</h3><Link to="/staff">Back</Link></div>;
 
-  const nonGuardian = !!collector && collector.kind !== "guardian";
+  const nonGuardian = !!collector && collector.kind !== "guardian" && !trusted.has(collector.id);
   const withCode = via === "qr" && /^\d{6}$/.test(code);
   const canRelease = !!collector && !nonGuardian && signed && !row.release_locked;
 
@@ -114,11 +118,11 @@ export default function Release() {
 
       {collector && !nonGuardian && !row.release_locked && !fallback && (
         <div className="card stack">
-          <h3>2. Check the parent</h3>
+          <h3>2. {collector.kind === "guardian" ? "Check the parent" : "Regular collector: register only"}</h3>
           <div className="row">
             <Photo path={collector.photo_path} className="avatar lg" />
             <div className="grow"><b>{collector.full_name}</b>
-              <div className="muted small">{collector.relationship} · {KIND[collector.kind]}</div>
+              <div className="muted small">{collector.relationship} · {KIND[collector.kind]}{collector.kind !== "guardian" ? " · verified before" : ""}</div>
               <div className="muted small">{prettyNg(collector.phone)}</div>
               {collector.valid_to && <div className="muted small">Valid until {dateTime(collector.valid_to)}</div>}</div>
           </div>
