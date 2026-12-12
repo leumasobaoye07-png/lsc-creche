@@ -6,6 +6,7 @@ import { normalizeNg, prettyNg } from "../../lib/phone";
 import { dateTime } from "../../lib/format";
 import type { Collector, CollectorRequest } from "../../lib/types";
 import { Err, Loading, Photo, PhotoInput } from "../../components/ui";
+import CollectorVerses from "./CollectorVerses";
 
 const KIND: Record<string, string> = { guardian: "Parent/guardian", permanent: "Regular", one_off: "One-time" };
 const STATUS: Record<string, string> = { pending: "warn", approved: "ok", rejected: "bad", expired: "", cancelled: "" };
@@ -60,6 +61,7 @@ export default function Collectors() {
           </div>
         </div>
       ))}
+      <CollectorVerses />
       {!show ? <button className="block" onClick={() => setShow(true)}>+ Request a new collector</button>
         : <NewRequest familyId={familyId!} uid={session!.user.id} onDone={() => { setShow(false); load(); }} onCancel={() => setShow(false)} />}
 
@@ -126,7 +128,7 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
         <div><label>Until{f.kind === "one_off" ? " *" : ""}</label><input type="datetime-local" value={f.to} onChange={set("to")} /></div>
       </div>
       <div><label>Reason *</label><textarea rows={2} value={f.reason} onChange={set("reason")} /></div>
-      <p className="muted small">Once the CSL approves, their one-time pickup code appears on your pickup screen on the day. Send it to them by WhatsApp. They must bring a photo ID.</p>
+      <p className="muted small">Once the CSL approves, the app gives them a Bible verse each day they're allowed to collect. You send it by WhatsApp. At the door they sign the register and say the verse, and you get an alert with a Stop button. They must bring a photo ID.</p>
       <Err msg={err} />
       <div className="row"><button className="grow" disabled={busy} onClick={submit}>{busy ? "Sending…" : "Send for approval"}</button>
         <button className="secondary" onClick={onCancel}>Cancel</button></div>

@@ -1,0 +1,29 @@
+import { useEffect, useState } from "react";
+import { supabase } from "../../lib/supabase";
+import { prettyNg } from "../../lib/phone";
+import { verseMessage } from "../../lib/verse";
+
+interface Row { collector_id: string; full_name: string; phone: string; relationship: string; kind: string; valid_to: string | null; ref: string; body: string }
+
+/** Today's verse for each approved collector. Picked by the app at random; the parent forwards it. */
+export default function CollectorVerses({ child, title = "Today's collector verses" }: { child?: string; title?: string }) {
+  const [rows, setRows] = useState<Row[] | null>(null);
+  useEffect(() => { supabase.rpc("my_collector_verses").then(({ data }) => setRows((data as Row[]) ?? [])); }, []);
+  if (!rows?.length) return null;
+  return (
+    <div className="card stack">
+      <h3>{title}</h3>
+      <p className="muted small" style={{ margin: 0 }}>Send each person their verse. At pickup they sign the register and say it aloud. A new verse is given each day.</p>
+      {rows.map((r) => (
+        <div key={r.collector_id} className="stack" style={{ gap: 6, borderTop: "0.5px solid var(--sep)", paddingTop: 10 }}>
+          <div className="row" style={{ alignItems: "center" }}>
+            <div className="grow"><b>{r.full_name}</b><div className="muted small">{r.relationship} · {prettyNg(r.phone)}</div></div>
+            <a className="btn" style={{ background: "#25d366", padding: "10px 14px", fontSize: 15, textDecoration: "none" }}
+              href={`https://wa.me/${r.phone}?text=${encodeURIComponent(verseMessage(r, child))}`} target="_blank" rel="noreferrer">Send</a>
+          </div>
+          <blockquote className="verse"><p>{r.body}</p><cite>{r.ref}</cite></blockquote>
+        </div>
+      ))}
+    </div>
+  );
+}

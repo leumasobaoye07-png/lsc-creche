@@ -34,3 +34,19 @@ describe("phone", () => {
   ])("%s → %s", (i, o) => expect(normalizeNg(i)).toBe(o));
   it("pretty", () => expect(prettyNg("2348031234567")).toBe("0803 123 4567"));
 });
+
+import { mmss } from "./hold";
+import { verseMessage } from "./verse";
+describe("verse pickup", () => {
+  it("formats the hold countdown", () => {
+    expect(mmss(120)).toBe("2:00");
+    expect(mmss(65)).toBe("1:05");
+    expect(mmss(0)).toBe("0:00");
+  });
+  it("builds the WhatsApp verse message", () => {
+    const m = verseMessage({ full_name: "Grace Okafor", ref: "Psalms 23:1", body: "The LORD is my shepherd; I shall not want." }, "Tobi");
+    expect(m).toContain("Hello Grace");
+    expect(m).toContain("collect Tobi");
+    expect(m).toContain("(Psalms 23:1)");
+  });
+});

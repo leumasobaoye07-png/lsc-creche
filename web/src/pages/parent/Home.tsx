@@ -8,6 +8,8 @@ import { type ActivityLog, describe, duration, KIND, lagosDayStartIso } from "..
 import { Empty, Err, KindTile, Loading, Photo, Seg } from "../../components/ui";
 import Icon from "../../components/Icon";
 import AbsenceSheet from "./AbsenceSheet";
+import AlertsNudge from "../../components/AlertsNudge";
+import { PickupAlertCard, usePickupAlerts } from "./PickupAlert";
 
 interface Absence { id: string; child_id: string; kind: string; start_date: string; end_date: string; expected_at: string | null; reason: string; cancelled_at: string | null }
 
@@ -24,6 +26,7 @@ export default function Home() {
   const [sheet, setSheet] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const today = lagosToday();
+  const alerts = usePickupAlerts();
 
   const load = useCallback(async () => {
     const dayStart = lagosDayStartIso();
@@ -94,6 +97,8 @@ export default function Home() {
       <h1 className="large">Today</h1>
       <p className="subtitle">{longDate()}</p>
       <Err msg={err} />
+      {alerts.rows.filter((r) => !r.att.checked_out_at).map((r) => <PickupAlertCard key={r.hold.attendance_id} {...r} onChange={() => { alerts.reload(); load(); }} />)}
+      <AlertsNudge />
       {kids.length > 1 && <Seg value={sel ?? ""} onChange={setSel} options={kids.map((k) => ({ v: k.id, l: k.full_name.split(" ")[0] }))} />}
 
       {child && (
@@ -113,11 +118,11 @@ export default function Home() {
           </div>
           {!child.consent_signed_at && <div className="alert warn">Consent is missing. The crèche can't check {child.full_name.split(" ")[0]} in.</div>}
           {inNow && (a!.release_locked
-            ? <div className="alert bad" style={{ marginBottom: 0 }}>Pickup is locked after failed attempts. The CSL will call you to verify.</div>
+            ? <div className="alert bad" style={{ marginBottom: 0 }}>Pickup is locked. The CSL will call you to verify before anyone collects.</div>
             : <Link className="btn block" style={{ marginTop: 14 }} to={`/pickup/${a!.id}`}><Icon name="qr" />Show pickup code</Link>)}
           {a?.checked_out_at && (
             <p className="muted small" style={{ margin: "12px 0 0" }}>
-              Collected by <b>{cols[a.released_to_collector_id ?? ""]?.full_name ?? "an authorised collector"}</b>{a.release_method === "fallback" ? " (CSL-verified)" : ""}.
+              Collected by <b>{cols[a.released_to_collector_id ?? ""]?.full_name ?? "an authorised collector"}</b>{a.release_method === "fallback" ? " (CSL-verified)" : a.release_method === "verse" ? " (verse confirmed)" : ""}.
             </p>
           )}
         </div>

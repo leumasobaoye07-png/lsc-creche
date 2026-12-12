@@ -72,7 +72,7 @@ export default function Me() {
       <p className="section-h">Crèche staff</p>
       <div className="group">
         {isStaffRole(profile?.role)
-          ? <button className="cell link inset" onClick={() => switchView(session!.user.id, "staff")}><KindTile color="#5856d6" icon="door" /><div className="main"><div>Staff app</div><div className="sub">Back to door, log and tools</div></div></button>
+          ? <button className="cell link inset" onClick={() => switchView(session!.user.id, "staff")}><KindTile color="#5856d6" icon="door" /><div className="main"><div>Staff app</div><div className="sub">Back to check-in, log and tools</div></div></button>
           : profile?.staff_requested_at
             ? <div className="cell inset"><KindTile color="#8e8e93" icon="clock" /><div className="main"><div>Staff access requested</div><div className="sub">Waiting for the admin or CSL to approve</div></div></div>
             : <button className="cell link inset" onClick={async () => {

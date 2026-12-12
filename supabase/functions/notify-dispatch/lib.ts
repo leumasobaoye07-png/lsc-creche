@@ -17,6 +17,7 @@ export interface Message {
   body: string;      // push body — never contains a pickup code
   sms: string;       // SMS text, <= 160 chars where possible
   url: string;       // deep link inside the PWA
+  urgent?: boolean;  // keep on screen until tapped (pickup alerts)
 }
 
 // Security-relevant events always go by SMS, even if push succeeds.
@@ -82,13 +83,37 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
         url: `/inbox`,
       };
     }
-    case "release_locked":
+    case "release_locked": {
+      const why = p.reason === "verse" ? `${String(p.collector ?? "A collector")}'s verse did not match` : "5 failed pickup attempts";
       return {
         title: `Pickup locked for ${child}`,
-        body: `5 failed pickup attempts. Release is locked. The CSL will call you.`,
-        sms: `${b} ALERT: 5 failed pickup attempts for ${child}. Release locked. CSL will call you. CSL: ${ctx.cslPhone}`,
-        url: `/pickup/${p.attendance_id ?? ""}`,
+        body: `${why}. Release is locked. The CSL will call you.`,
+        sms: `${b} ALERT: ${why} for ${child}. Release locked. CSL will call you. CSL: ${ctx.cslPhone}`.slice(0, 160),
+        url: "/",
+        urgent: true,
       };
+    }
+    case "collector_arrived": {
+      const who = String(p.collector ?? "A collector");
+      return {
+        title: `${who} is collecting ${child}`,
+        body: `Verse confirmed at ${t}. Not expected? Tap to STOP now.`,
+        sms: `${b}: ${who} is collecting ${child} now (verse confirmed ${t}). Not expected? Open the app and tap Stop, or call CSL: ${ctx.cslPhone}`.slice(0, 160),
+        url: `/pickup-alert/${p.attendance_id ?? ""}`,
+        urgent: true,
+      };
+    }
+    case "pickup_alert": {
+      const who = String(p.collector ?? "a collector");
+      const why = p.reason === "stopped" ? `${String(p.by ?? "The parent")} tapped Stop on ${who}` : `${who}'s verse did not match`;
+      return {
+        title: `Pickup locked: ${child}`,
+        body: `${why}. Go to the door now.`,
+        sms: `${b}: pickup locked for ${child}. ${why}. Go to the door.`.slice(0, 160),
+        url: `/staff/release/${p.attendance_id ?? ""}`,
+        urgent: true,
+      };
+    }
     case "collector_code": {
       const name = firstName(p.name);
       const forChild = ctx.childName || p.child ? ` for ${child}` : "";
@@ -102,7 +127,7 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
     case "collector_approved":
       return {
         title: "Collector approved",
-        body: `${p.name} is approved (${p.kind === "one_off" ? "one-off" : "permanent"}).`,
+        body: `${p.name} is approved (${p.kind === "one_off" ? "one-off" : "permanent"}). Send them their verse from Collectors.`,
         sms: `${b}: ${p.name} is approved to collect (${p.kind === "one_off" ? "one-off" : "permanent"}). Not you? Call CSL: ${ctx.cslPhone}`,
         url: "/collectors",
       };

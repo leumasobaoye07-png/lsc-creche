@@ -12,6 +12,7 @@ import Onboard from "./pages/Onboard";
 
 const Home = lazy(() => import("./pages/parent/Home"));
 const Pickup = lazy(() => import("./pages/parent/Pickup"));
+const PickupAlert = lazy(() => import("./pages/parent/PickupAlert"));
 const AddChild = lazy(() => import("./pages/parent/AddChild"));
 const Collectors = lazy(() => import("./pages/parent/Collectors"));
 const Incidents = lazy(() => import("./pages/parent/Incidents"));
@@ -63,7 +64,7 @@ function StaffLayout() {
   const { profile } = useAuth();
   const csl = isCslRole(profile?.role), admin = profile?.role === "admin";
   const pending = usePendingStaff(csl || admin);
-  const items: { to: string; label: string; icon: string; end?: boolean; badge?: number }[] = [{ to: "/staff", label: "Door", icon: "door", end: true }, { to: "/staff/log", label: "Daily log", icon: "list" }];
+  const items: { to: string; label: string; icon: string; end?: boolean; badge?: number }[] = [{ to: "/staff", label: "Check-in", icon: "door", end: true }, { to: "/staff/log", label: "Daily log", icon: "list" }];
   if (csl) items.push({ to: "/staff/requests", label: "Requests", icon: "people", badge: pending });
   items.push({ to: "/staff/more", label: "More", icon: "more", badge: admin && !csl ? pending : undefined });
   return (
@@ -138,6 +139,7 @@ function Gate() {
         <Route index element={<Home />} />
         <Route path="children/new" element={<AddChild />} />
         <Route path="pickup/:aid" element={<PinGate><Pickup /></PinGate>} />
+        <Route path="pickup-alert/:aid" element={<PickupAlert />} />
         <Route path="collectors" element={<Collectors />} />
         <Route path="inbox" element={<ParentInbox />} />
         <Route path="reports" element={<Incidents />} />

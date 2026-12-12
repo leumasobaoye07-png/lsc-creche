@@ -47,7 +47,7 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 /** Returns number of devices that accepted the push. Prunes dead subscriptions. */
-async function sendPush(userId: string, msg: { title: string; body: string; url: string }, tag: string) {
+async function sendPush(userId: string, msg: { title: string; body: string; url: string; urgent?: boolean }, tag: string) {
   const { data: subs, error } = await db.from("push_subscriptions")
     .select("id, endpoint, p256dh, auth").eq("user_id", userId);
   if (error) throw error;
@@ -56,7 +56,7 @@ async function sendPush(userId: string, msg: { title: string; body: string; url:
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ ...msg, tag }),
+        JSON.stringify({ title: msg.title, body: msg.body, url: msg.url, urgent: !!msg.urgent, tag }),
         { TTL: 3600, urgency: "high" },
       );
       ok++;

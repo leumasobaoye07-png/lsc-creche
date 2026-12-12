@@ -8,6 +8,7 @@ import { isCslRole, type RosterRow } from "../../lib/types";
 import { Err, Loading, Photo } from "../../components/ui";
 import Scanner from "../../components/Scanner";
 import { decodeQr } from "../../lib/qrpayload";
+import VerseRelease from "./VerseRelease";
 
 const KIND: Record<string, string> = { guardian: "Parent/guardian", permanent: "Regular collector", one_off: "One-time collector" };
 
@@ -24,7 +25,6 @@ export default function Release() {
   const [via, setVia] = useState<"qr" | "code">(loc.state?.via ?? "code");
   const [scan, setScan] = useState(false);
   const [photoOk, setPhotoOk] = useState(false);
-  const [idOk, setIdOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -38,7 +38,7 @@ export default function Release() {
   useEffect(() => { load(); }, [aid]);
 
   const collector = useMemo(() => row?.collectors.find((c) => c.id === collectorId), [row, collectorId]);
-  useEffect(() => { setPhotoOk(false); setIdOk(false); }, [collectorId]);
+  useEffect(() => { setPhotoOk(false); }, [collectorId]);
 
   if (row === undefined) return <Loading />;
   if (!row) return <div className="card"><Err msg={err} /><h3>Child not found in today's session</h3><Link to="/staff">Back</Link></div>;
@@ -49,8 +49,8 @@ export default function Release() {
     </div>);
   if (row.checked_out_at) return <div className="card"><h3>{row.child_name} was already collected at {dateTime(row.checked_out_at)}.</h3><Link to="/staff">Back</Link></div>;
 
-  const nonGuardian = collector && collector.kind !== "guardian";
-  const canRelease = !!collector && /^\d{6}$/.test(code) && photoOk && (!nonGuardian || idOk) && !row.release_locked;
+  const nonGuardian = !!collector && collector.kind !== "guardian";
+  const canRelease = !!collector && !nonGuardian && /^\d{6}$/.test(code) && photoOk && !row.release_locked;
 
   const release = async () => {
     setBusy(true); setErr(null);
@@ -75,7 +75,7 @@ export default function Release() {
           {row.allergies && <div className="tag-allergy">⚠ {row.allergies}</div>}</div>
       </div>
 
-      {row.release_locked && <div className="alert bad"><b>Release locked</b> after 5 failed attempts. Only the CSL or deputy can release, using the fallback below.</div>}
+      {row.release_locked && <div className="alert bad"><b>Pickup locked.</b> A verse didn't match, the parent tapped Stop, or there were 5 failed codes. Only the CSL or deputy can release, using the fallback below.</div>}
 
       {!row.release_locked && !fallback && (
         <div className="card stack">
@@ -86,18 +86,22 @@ export default function Release() {
             if (p.a !== aid) { setErr("That QR is for a different child."); setScan(false); return; }
             setCollectorId(p.c); setCode(p.k); setVia("qr"); setScan(false); setErr(null);
           }} /> : <button className="secondary" onClick={() => setScan(true)}>Scan their QR</button>}
-          <div><label>Or choose collector and type their code</label>
+          <div><label>Or choose who is collecting</label>
             <select value={collectorId} onChange={(e) => { setCollectorId(e.target.value); setVia("code"); }}>
               <option value="">Select…</option>
               {row.collectors.map((c) => <option key={c.id} value={c.id}>{c.full_name} — {c.relationship} ({KIND[c.kind]})</option>)}
             </select></div>
-          <div><label>6-digit code</label>
-            <input inputMode="numeric" maxLength={6} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setVia("code"); }} /></div>
+          {(!collector || !nonGuardian) && <div><label>Parent's 6-digit code</label>
+            <input inputMode="numeric" maxLength={6} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setVia("code"); }} /></div>}
           {collectorId && !collector && <div className="alert bad">This person is not an authorised collector for this child. Do not release.</div>}
         </div>
       )}
 
-      {collector && !row.release_locked && !fallback && (
+      {collector && nonGuardian && !row.release_locked && !fallback && (
+        <VerseRelease aid={aid!} collector={collector} child={row.child_name} onDone={(n) => setDone(n)} onLocked={load} />
+      )}
+
+      {collector && !nonGuardian && !row.release_locked && !fallback && (
         <div className="card stack">
           <h3>2. Check the person in front of you</h3>
           <div className="row">
@@ -109,8 +113,6 @@ export default function Release() {
           </div>
           <label className="check"><input type="checkbox" checked={photoOk} onChange={(e) => setPhotoOk(e.target.checked)} />
             <span>The person's face matches this photo.</span></label>
-          {nonGuardian && <label className="check"><input type="checkbox" checked={idOk} onChange={(e) => setIdOk(e.target.checked)} />
-            <span>I checked a government photo ID with this name.</span></label>}
           <Err msg={err} />
           <button className="ok block" disabled={!canRelease || busy} onClick={release}>{busy ? "Checking…" : `Release ${row.child_name}`}</button>
         </div>

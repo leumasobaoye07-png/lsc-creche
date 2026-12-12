@@ -72,7 +72,7 @@ export default function Door() {
   return (
     <div>
       <div className="row" style={{ alignItems: "flex-end" }}>
-        <h1 className="large grow">Door</h1>
+        <h1 className="large grow">Check-in</h1>
         {sess && <Link className="btn sm" to="/staff/scan" style={{ marginBottom: 6 }}><Icon name="scan" />Scan</Link>}
       </div>
       <p className="subtitle">{sess ? `${sess.label} session · open since ${time(sess.opened_at)}` : "No session open"}</p>
