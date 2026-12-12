@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase, errMsg } from "../../lib/supabase";
+import { greeting } from "../../lib/greeting";
 import { useAuth } from "../../lib/auth";
 import { age, lagosToday, time } from "../../lib/format";
 import { isCslRole, type RosterRow } from "../../lib/types";
@@ -71,6 +72,7 @@ export default function Door() {
 
   return (
     <div>
+      <p className="greet">{greeting({ role: profile?.role, fullName: profile?.full_name })}</p>
       <div className="row" style={{ alignItems: "flex-end" }}>
         <h1 className="large grow">Check-in</h1>
         {sess && <Link className="btn sm" to="/staff/scan" style={{ marginBottom: 6 }}><Icon name="scan" />Scan</Link>}

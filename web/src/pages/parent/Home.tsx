@@ -10,13 +10,14 @@ import Icon from "../../components/Icon";
 import AbsenceSheet from "./AbsenceSheet";
 import AlertsNudge from "../../components/AlertsNudge";
 import { PickupAlertCard, usePickupAlerts } from "./PickupAlert";
+import { greeting } from "../../lib/greeting";
 
 interface Absence { id: string; child_id: string; kind: string; start_date: string; end_date: string; expected_at: string | null; reason: string; cancelled_at: string | null }
 
 const longDate = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", weekday: "long", day: "numeric", month: "long" }).format(new Date());
 
 export default function Home() {
-  const { familyId, profile } = useAuth();
+  const { familyId, profile, session } = useAuth();
   const [kids, setKids] = useState<Child[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [att, setAtt] = useState<Record<string, Attendance>>({});
@@ -71,11 +72,14 @@ export default function Home() {
     return { meals: meals.length, lastMeal: meals[0]?.details?.amount, sleep: sleepMin, sleeping: naps.some((n) => !n.ended_at), toilet };
   }, [myLogs]);
 
+  const me = Object.values(cols).find((c) => c.kind === "guardian" && c.guardian_user_id === session?.user.id);
+  const hello = greeting({ role: "parent", fullName: me?.full_name ?? profile?.full_name, relationship: me?.relationship, childName: child?.full_name ?? kids?.[0]?.full_name });
+
   if (!kids) return <><Err msg={err} />{!err && <Loading />}</>;
 
   if (kids.length === 0) return (
     <>
-      <h1 className="large">Hello, {profile?.full_name.split(" ")[0]}</h1>
+      <h1 className="large">{hello}</h1>
       <Empty icon="baby" title="Add your child" text="Create your child's profile and give consent. The crèche can't check a child in until this is done.">
         <Link className="btn" to="/children/new" style={{ marginTop: 8 }}><Icon name="plus" />Add a child</Link>
       </Empty>
@@ -94,8 +98,8 @@ export default function Home() {
 
   return (
     <div>
-      <h1 className="large">Today</h1>
-      <p className="subtitle">{longDate()}</p>
+      <h1 className="large">{hello}</h1>
+      <p className="subtitle">Today · {longDate()}</p>
       <Err msg={err} />
       {alerts.rows.filter((r) => !r.att.checked_out_at).map((r) => <PickupAlertCard key={r.hold.attendance_id} {...r} onChange={() => { alerts.reload(); load(); }} />)}
       <AlertsNudge />
