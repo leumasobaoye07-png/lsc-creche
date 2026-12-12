@@ -12,6 +12,7 @@ import AbsenceSheet from "./AbsenceSheet";
 import AlertsNudge from "../../components/AlertsNudge";
 import { PickupAlertCard, usePickupAlerts } from "./PickupAlert";
 import { greeting } from "../../lib/greeting";
+import { MS_COLOR, type Milestone } from "../../lib/milestones";
 
 interface Absence { id: string; child_id: string; kind: string; start_date: string; end_date: string; expected_at: string | null; reason: string; cancelled_at: string | null }
 
@@ -25,6 +26,7 @@ export default function Home() {
   const [cols, setCols] = useState<Record<string, Collector>>({});
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [abs, setAbs] = useState<Absence[]>([]);
+  const [ms, setMs] = useState<Milestone[]>([]);
   const [sheet, setSheet] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const today = lagosToday();
@@ -32,14 +34,15 @@ export default function Home() {
 
   const load = useCallback(async () => {
     const dayStart = lagosDayStartIso();
-    const [k, a, c, l, b] = await Promise.all([
+    const [k, a, c, l, b, mi] = await Promise.all([
       supabase.from("children").select("*").eq("family_id", familyId!).eq("active", true).order("full_name"),
       supabase.from("attendance").select("*").gte("checked_in_at", dayStart).order("checked_in_at", { ascending: false }),
       supabase.from("collectors").select("*").eq("family_id", familyId!),
       supabase.from("activity_logs").select("*").gte("at", dayStart).is("deleted_at", null).order("at", { ascending: false }).limit(200),
       supabase.from("absences").select("*").gte("end_date", today).is("cancelled_at", null).order("start_date"),
+      supabase.from("milestones").select("*"),
     ]);
-    const e = k.error ?? a.error ?? c.error ?? l.error ?? b.error;
+    const e = k.error ?? a.error ?? c.error ?? l.error ?? b.error ?? mi.error;
     if (e) { setErr(errMsg(e)); return; }
     setErr(null);
     setKids(k.data as Child[]);
@@ -50,6 +53,7 @@ export default function Home() {
     setCols(Object.fromEntries((c.data as Collector[]).map((x) => [x.id, x])));
     setLogs(l.data as ActivityLog[]);
     setAbs(b.data as Absence[]);
+    setMs(mi.data as Milestone[]);
   }, [familyId, today]);
 
   useEffect(() => {
@@ -57,6 +61,7 @@ export default function Home() {
     const ch = supabase.channel("parent-today")
       .on("postgres_changes", { event: "*", schema: "public", table: "attendance" }, () => load())
       .on("postgres_changes", { event: "*", schema: "public", table: "activity_logs" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "milestones" }, () => load())
       .subscribe();
     const onVis = () => { if (!document.hidden) load(); };
     document.addEventListener("visibilitychange", onVis);
@@ -158,6 +163,28 @@ export default function Home() {
           </div>
         </>
       )}
+
+      {child && (() => {
+        const mine = ms.filter((m) => m.child_id === child.id);
+        const seenN = mine.filter((m) => m.seen_on).length;
+        const closeN = mine.filter((m) => m.close_at && !m.seen_on).length;
+        return (
+          <>
+            <h2>Milestones</h2>
+            <div className="group">
+              <Link className="cell link inset" to={`/milestones?c=${child.id}`}>
+                <KindTile color={MS_COLOR} icon="sparkle" />
+                <div className="main">
+                  <div>{closeN ? `${babyFirst(child.full_name)} is very close to something new!` : `${babyFirst(child.full_name)}'s milestones`}</div>
+                  <div className="sub">{closeN ? "Watch for it at home, then record the day." : seenN ? `${seenN} recorded so far` : "Record firsts from home. The crèche adds theirs."}</div>
+                </div>
+                {closeN > 0 && <span className="unread" />}
+                <Icon name="chevron" className="chev" />
+              </Link>
+            </div>
+          </>
+        );
+      })()}
 
       <h2>Attendance</h2>
       <div className="group">

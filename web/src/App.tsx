@@ -18,6 +18,7 @@ const Collectors = lazy(() => import("./pages/parent/Collectors"));
 const Incidents = lazy(() => import("./pages/parent/Incidents"));
 const Inbox = lazy(() => import("./pages/parent/Inbox"));
 const Me = lazy(() => import("./pages/parent/Me"));
+const Milestones = lazy(() => import("./pages/parent/Milestones"));
 const Door = lazy(() => import("./pages/staff/Door"));
 const Log = lazy(() => import("./pages/staff/Log"));
 const Scan = lazy(() => import("./pages/staff/Scan"));
@@ -143,6 +144,7 @@ function Gate() {
         <Route path="collectors" element={<Collectors />} />
         <Route path="inbox" element={<ParentInbox />} />
         <Route path="reports" element={<Incidents />} />
+        <Route path="milestones" element={<Milestones />} />
         <Route path="me" element={<Me />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

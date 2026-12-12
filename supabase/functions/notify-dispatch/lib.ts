@@ -54,6 +54,13 @@ export function lagosTime(iso: unknown): string {
   }).format(d);
 }
 
+/** Thu–Sat in Lagos → "this weekend"; otherwise "over the next few days". */
+export function watchWindow(iso: unknown): string {
+  const d = typeof iso === "string" ? new Date(iso) : new Date();
+  const wd = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", weekday: "short" }).format(d);
+  return ["Thu", "Fri", "Sat"].includes(wd) ? "this weekend" : "over the next few days";
+}
+
 function firstName(full: unknown): string {
   return typeof full === "string" && full.trim() ? full.trim().split(/\s+/)[0] : "your child";
 }
@@ -158,6 +165,27 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
         body: `${t}${note}`.slice(0, 180),
         sms: `${b}: ${what} for ${child} at ${t}${note}`.slice(0, 160),
         url: "/",
+      };
+    }
+    case "milestone": {
+      const label = String(p.label ?? "A new milestone");
+      if (p.status === "close") {
+        const when = watchWindow(p.at);
+        return {
+          title: `${child} is very close to ${String(p.close_text ?? "a new milestone")}!`,
+          body: `Watch for it ${when}. When you see it, tap here to record the date.`,
+          sms: `${b}: ${child} is very close to ${String(p.close_text ?? "a new milestone")}! Watch for it ${when}.`.slice(0, 160),
+          url: `/milestones?c=${p.child_id ?? ""}`,
+        };
+      }
+      const body = p.where === "home"
+        ? `${String(p.by ?? "A parent")} saw it at home.`
+        : `Seen at crèche today.`;
+      return {
+        title: `${label}: ${child}`,
+        body,
+        sms: `${b}: ${child}: ${label}. ${body}`.slice(0, 160),
+        url: `/milestones?c=${p.child_id ?? ""}`,
       };
     }
     case "announcement":

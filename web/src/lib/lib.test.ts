@@ -75,3 +75,25 @@ describe("baby names", () => {
     expect(babyFirst("Darasimi Obaoye")).toBe("Baby Darasimi");
   });
 });
+
+import { ageAt, bigUnlocked, statusOf, type Milestone } from "./milestones";
+describe("milestones", () => {
+  const m = (o: Partial<Milestone>) => ({ id: "x", child_id: "c", code: "walks", label: null, close_at: null, close_by: null, seen_on: null, seen_where: null, seen_by: null, created_at: "", updated_at: "", ...o }) as Milestone;
+  it("age at date", () => {
+    expect(ageAt("2025-03-15", "2026-02-14")).toBe("at 10 months");
+    expect(ageAt("2025-03-15", "2026-03-15")).toBe("at 12 months");
+    expect(ageAt("2024-01-01", "2026-04-02")).toBe("at 2 yr 3 mo");
+    expect(ageAt("2026-01-01", "2025-12-01")).toBe("");
+  });
+  it("status", () => {
+    expect(statusOf(undefined)).toBe("none");
+    expect(statusOf(m({ close_at: "2026-12-01T10:00:00Z" }))).toBe("close");
+    expect(statusOf(m({ close_at: "2026-12-01T10:00:00Z", seen_on: "2026-12-05", seen_where: "home" }))).toBe("seen");
+  });
+  it("big firsts unlock for staff after 7 days", () => {
+    const now = Date.parse("2026-12-12T10:00:00Z");
+    expect(bigUnlocked(undefined, now)).toBe(false);
+    expect(bigUnlocked(m({ close_at: "2026-12-06T10:00:00Z" }), now)).toBe(false);
+    expect(bigUnlocked(m({ close_at: "2026-12-05T10:00:00Z" }), now)).toBe(true);
+  });
+});
