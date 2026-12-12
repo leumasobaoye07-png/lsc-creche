@@ -63,6 +63,7 @@ export default function Collectors() {
         </div>
       ))}
       <CollectorVerses />
+      <PickupRules />
       {!show ? <button className="block" onClick={() => setShow(true)}>+ Request a new collector</button>
         : <NewRequest familyId={familyId!} uid={session!.user.id} onDone={() => { setShow(false); load(); }} onCancel={() => setShow(false)} />}
 
@@ -135,10 +136,25 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
             <div><label>Ending (optional)</label><input type="date" min={f.from || lagosToday()} value={f.to} onChange={set("to")} /></div>
           </div>}
       <div><label>Reason *</label><textarea rows={2} value={f.reason} onChange={set("reason")} /></div>
-      <p className="muted small">Once the CSL approves, the app gives them a Bible verse each day they're allowed to collect. You send it by WhatsApp. At the door they sign the register and say the verse reference (e.g. Psalm 34:14), and you get an alert with a Stop button. They must bring a photo ID.</p>
       <Err msg={err} />
       <div className="row"><button className="grow" disabled={busy} onClick={submit}>{busy ? "Sending…" : "Send for approval"}</button>
         <button className="secondary" onClick={onCancel}>Cancel</button></div>
+    </div>
+  );
+}
+
+/** Plain-language pickup rules, shown wherever parents manage collectors. */
+export function PickupRules() {
+  return (
+    <div className="card stack" style={{ gap: 6 }}>
+      <h3 style={{ margin: 0 }}>How pickup works</h3>
+      <ul className="small" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.5 }}>
+        <li><b>You (parent):</b> sign the register. Staff release and you get an alert.</li>
+        <li><b>Regular collector with a photo:</b> says their code on the first pickup only. After that they just sign the register and staff check their face.</li>
+        <li><b>Regular collector without a photo:</b> needs a new code every day. It appears here each day automatically; send it to them by WhatsApp.</li>
+        <li><b>One-day collector:</b> one code for that day only.</li>
+      </ul>
+      <p className="muted small" style={{ margin: 0 }}>Collectors sign the register and say the code (e.g. Psalm 34:14). You get an alert with a Stop button.</p>
     </div>
   );
 }

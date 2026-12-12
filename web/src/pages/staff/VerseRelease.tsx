@@ -90,7 +90,7 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
           : <label className="check"><input type="checkbox" checked={photoOk} onChange={(e) => setPhotoOk(e.target.checked)} />
               <span>Their face matches this photo.</span></label>}
         <label className="check"><input type="checkbox" checked={idOk} onChange={(e) => setIdOk(e.target.checked)} />
-          <span>Name on their photo ID is <b>{collector.full_name}</b>, they named <b>{first}</b> as the child they're collecting without being told, and they signed the register.</span></label>
+          <span>They gave their name as <b>{collector.full_name}</b>, named <b>{first}</b> as the child they're collecting without being told, and signed the register.</span></label>
       </div>
 
       {!hold && (
