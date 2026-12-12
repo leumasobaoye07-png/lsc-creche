@@ -3,7 +3,8 @@ import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { prettyNg } from "../../lib/phone";
 import type { AppUser, Role } from "../../lib/types";
-import { Err, Loading } from "../../components/ui";
+import { Err, Loading, Sheet, toast } from "../../components/ui";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import StaffQueue from "../../components/StaffQueue";
 
 const ROLES: { v: Role; l: string }[] = [
@@ -23,6 +24,26 @@ export default function Admin() {
     if (error) setErr(errMsg(error)); else setRows(data as (AppUser & { created_at: string })[]);
   }, []);
   useEffect(() => { load(); }, [load]);
+
+  const [manage, setManage] = useState<AppUser | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const act = async (u: AppUser, action: "deactivate" | "reactivate" | "delete") => {
+    const q = action === "delete"
+      ? `Permanently delete ${u.full_name}? Their account, family and children are removed. This can't be undone.`
+      : action === "deactivate" ? `Deactivate ${u.full_name}? They are signed out and can't use the app. You can reactivate them later.`
+      : `Reactivate ${u.full_name}?`;
+    if (!confirm(q)) return;
+    setBusy(true); setErr(null); setOk(null);
+    const { error } = await supabase.functions.invoke("admin-user", { body: { action, user_id: u.user_id } });
+    setBusy(false);
+    if (error) {
+      const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+      setErr(body?.error ?? "That didn't work. Try again."); setManage(null); return;
+    }
+    toast(action === "delete" ? "Deleted" : action === "deactivate" ? "Deactivated" : "Reactivated");
+    setManage(null); load();
+  };
 
   const list = useMemo(() => (rows ?? []).filter((r) => !q || `${r.full_name} ${r.phone}`.toLowerCase().includes(q.toLowerCase())), [rows, q]);
 
@@ -44,14 +65,28 @@ export default function Admin() {
       <input placeholder="Search name or phone" value={q} onChange={(e) => setQ(e.target.value)} />
       {list.map((u) => (
         <div className="card row" key={u.user_id}>
-          <div className="grow"><b>{u.full_name}</b>{u.user_id === session?.user.id && " (you)"}
-            <div className="muted small">{prettyNg(u.phone)}</div></div>
+          <div className="grow"><b style={{ opacity: u.active ? 1 : 0.5 }}>{u.full_name}</b>{u.user_id === session?.user.id && " (you)"}
+            <div className="muted small">{prettyNg(u.phone)}{!u.active && <span style={{ color: "var(--red)" }}> · Deactivated</span>}</div></div>
           <select style={{ width: 140 }} value={u.role} disabled={u.user_id === session?.user.id}
             onChange={(e) => setRole(u, e.target.value as Role)}>
             {ROLES.map((r) => <option key={r.v} value={r.v}>{r.l}</option>)}
           </select>
+          {u.user_id !== session?.user.id && <button className="secondary" style={{ padding: "10px 12px" }} aria-label={`Manage ${u.full_name}`} onClick={() => setManage(u)}>•••</button>}
         </div>
       ))}
+      {manage && (
+        <Sheet title={manage.full_name} onClose={() => setManage(null)}>
+          <div className="stack">
+            <p className="muted small" style={{ margin: 0 }}>{prettyNg(manage.phone)}</p>
+            {manage.active
+              ? <button className="block secondary" disabled={busy} onClick={() => act(manage, "deactivate")}>Deactivate</button>
+              : <button className="block" disabled={busy} onClick={() => act(manage, "reactivate")}>Reactivate</button>}
+            <p className="muted small" style={{ margin: 0 }}>Deactivate signs them out and blocks the app. Their records stay.</p>
+            <button className="block danger" disabled={busy} onClick={() => act(manage, "delete")}>Delete permanently</button>
+            <p className="muted small" style={{ margin: 0 }}>Only works for people with no history (no check-ins, pickups, reports or log entries). Safety records are never deleted.</p>
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 }
