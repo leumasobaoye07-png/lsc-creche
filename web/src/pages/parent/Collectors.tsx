@@ -3,16 +3,17 @@ import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { uploadPhoto } from "../../lib/photos";
 import { normalizeNg, prettyNg } from "../../lib/phone";
-import { dateTime } from "../../lib/format";
+import { dateTime, lagosToday } from "../../lib/format";
 import type { Collector, CollectorRequest } from "../../lib/types";
-import { Err, Loading, Photo, PhotoInput } from "../../components/ui";
+import { Err, Loading, Photo, PhotoInput, Seg } from "../../components/ui";
 import CollectorVerses from "./CollectorVerses";
 
 const KIND: Record<string, string> = { guardian: "Parent/guardian", permanent: "Regular", one_off: "One-time" };
 const STATUS: Record<string, string> = { pending: "warn", approved: "ok", rejected: "bad", expired: "", cancelled: "" };
 
-/** datetime-local value (Lagos wall clock) → ISO. Lagos is UTC+1 with no DST. */
-const lagosLocalToIso = (v: string) => new Date(v + ":00+01:00").toISOString();
+/** Lagos is UTC+1 with no DST. */
+const dayStartIso = (d: string) => new Date(`${d}T00:00:00+01:00`).toISOString();
+const dayEndIso = (d: string) => new Date(`${d}T23:59:00+01:00`).toISOString();
 
 export default function Collectors() {
   const { familyId, session } = useAuth();
@@ -83,7 +84,7 @@ export default function Collectors() {
 }
 
 function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid: string; onDone: () => void; onCancel: () => void }) {
-  const [f, setF] = useState({ kind: "one_off", full_name: "", phone: "", relationship: "", from: "", to: "", reason: "" });
+  const [f, setF] = useState({ kind: "one_off", full_name: "", phone: "", relationship: "", day: lagosToday(), at: "", from: lagosToday(), to: "", reason: "" });
   const [photo, setPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -94,16 +95,20 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
     if (f.full_name.trim().length < 3 || !f.relationship.trim()) { setErr("Name and relationship are required."); return; }
     if (!phone) { setErr("Enter a valid Nigerian mobile number for them."); return; }
     if (f.reason.trim().length < 5) { setErr("Give a short reason."); return; }
-    if (f.kind === "one_off" && !f.to) { setErr("Set when this one-time permission ends."); return; }
-    const from = f.from ? lagosLocalToIso(f.from) : new Date().toISOString();
-    const to = f.to ? lagosLocalToIso(f.to) : null;
-    if (to && to <= from) { setErr("End time must be after start time."); return; }
+    const today = lagosToday();
+    // Dates only: start of day / end of day, Lagos time. Today → server stamps now().
+    const startDay = f.kind === "one_off" ? f.day : f.from;
+    if (!startDay || startDay < today) { setErr("Pick today or a later date."); return; }
+    if (f.kind === "permanent" && f.to && f.to < startDay) { setErr("The end date is before the start date."); return; }
+    const from = startDay === today ? null : dayStartIso(startDay);
+    const to = f.kind === "one_off" ? dayEndIso(f.day) : f.to ? dayEndIso(f.to) : null;
+    const reason = (f.kind === "one_off" && f.at ? `Pickup about ${f.at}. ` : "") + f.reason.trim();
     setBusy(true); setErr(null);
     try {
       const path = photo ? await uploadPhoto(familyId, "collector", photo) : null;
       const { error } = await supabase.from("collector_requests").insert({
         family_id: familyId, requested_by: uid, kind: f.kind, full_name: f.full_name.trim(), phone,
-        relationship: f.relationship.trim(), photo_path: path, valid_from: from, valid_to: to, reason: f.reason.trim(),
+        relationship: f.relationship.trim(), photo_path: path, ...(from ? { valid_from: from } : {}), valid_to: to, reason,
       });
       if (error) throw error;
       onDone();
@@ -114,19 +119,21 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
     <div className="card stack">
       <h3>New collector request</h3>
       <div><label>Type</label>
-        <select value={f.kind} onChange={set("kind")}>
-          <option value="one_off">One-time (e.g. today only)</option>
-          <option value="permanent">Regular (e.g. nanny, grandparent)</option>
-        </select></div>
+        <Seg value={f.kind} onChange={(v) => setF({ ...f, kind: v })} options={[{ v: "one_off", l: "One day" }, { v: "permanent", l: "Regular" }]} /></div>
       <div><label>Full name *</label><input value={f.full_name} onChange={set("full_name")} /></div>
       <div><label>Mobile number *</label><input inputMode="tel" value={f.phone} onChange={set("phone")} placeholder="0803 123 4567" /></div>
       <div><label>Relationship to child *</label><input value={f.relationship} onChange={set("relationship")} placeholder="Aunt, driver, nanny…" /></div>
       <PhotoInput label="Their photo (recommended)" onFile={setPhoto} />
       {!photo && <p className="muted small" style={{ margin: 0 }}>No photo handy? You can still send the request. At pickup, staff will describe what they look like in your alert. Tap Stop if it doesn't match.</p>}
-      <div className="grid2">
-        <div><label>From</label><input type="datetime-local" value={f.from} onChange={set("from")} /></div>
-        <div><label>Until{f.kind === "one_off" ? " *" : ""}</label><input type="datetime-local" value={f.to} onChange={set("to")} /></div>
-      </div>
+      {f.kind === "one_off"
+        ? <div className="grid2">
+            <div><label>Pickup day</label><input type="date" min={lagosToday()} value={f.day} onChange={set("day")} /></div>
+            <div><label>About what time?</label><input type="time" value={f.at} onChange={set("at")} /></div>
+          </div>
+        : <div className="grid2">
+            <div><label>Starting</label><input type="date" min={lagosToday()} value={f.from} onChange={set("from")} /></div>
+            <div><label>Ending (optional)</label><input type="date" min={f.from || lagosToday()} value={f.to} onChange={set("to")} /></div>
+          </div>}
       <div><label>Reason *</label><textarea rows={2} value={f.reason} onChange={set("reason")} /></div>
       <p className="muted small">Once the CSL approves, the app gives them a Bible verse each day they're allowed to collect. You send it by WhatsApp. At the door they sign the register and say the verse, and you get an alert with a Stop button. They must bring a photo ID.</p>
       <Err msg={err} />
