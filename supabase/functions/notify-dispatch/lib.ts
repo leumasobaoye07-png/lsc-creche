@@ -97,7 +97,7 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
       const who = String(p.collector ?? "A collector");
       return {
         title: `${who} is collecting ${child}`,
-        body: `Verse confirmed at ${t}. Not expected? Tap to STOP now.`,
+        body: p.needs_approval ? `Verse confirmed at ${t}. No photo on file: tap to APPROVE or STOP.` : `Verse confirmed at ${t}. Not expected? Tap to STOP now.`,
         sms: `${b}: ${who} is collecting ${child} now (verse confirmed ${t}). Not expected? Open the app and tap Stop, or call CSL: ${ctx.cslPhone}`.slice(0, 160),
         url: `/pickup-alert/${p.attendance_id ?? ""}`,
         urgent: true,

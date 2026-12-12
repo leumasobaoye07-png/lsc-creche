@@ -7,7 +7,7 @@ import type { RosterRow } from "../../lib/types";
 import { Err, Loading, Photo } from "../../components/ui";
 
 type Col = RosterRow["collectors"][number];
-interface VerseState { ok: boolean; reason?: string; ref?: string; body?: string; hold?: Hold | null }
+interface VerseState { ok: boolean; reason?: string; ref?: string; body?: string; needs_approval?: boolean; hold?: Hold | null }
 
 /**
  * Non-guardian pickup. The collector says their verse aloud; one staff member
@@ -67,7 +67,9 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
   if (!v.ok) return <div className="alert bad">{v.reason}</div>;
 
   const approved = !!hold?.approved_at;
-  const ready = !!hold && !hold.stopped_at && (approved || left === 0);
+  const noPhoto = !!v.needs_approval;
+  const ready = !!hold && !hold.stopped_at && (approved || (!noPhoto && left === 0));
+  const checksOk = idOk && (noPhoto || photoOk);
 
   return (
     <>
@@ -80,8 +82,10 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
             <div className="muted small">{prettyNg(collector.phone)}</div>
             {collector.valid_to && <div className="muted small">Valid until {dateTime(collector.valid_to)}</div>}</div>
         </div>
-        <label className="check"><input type="checkbox" checked={photoOk} onChange={(e) => setPhotoOk(e.target.checked)} />
-          <span>Their face matches this photo.</span></label>
+        {noPhoto
+          ? <div className="alert warn" style={{ margin: 0 }}><b>No photo on file.</b> The parent must tap Approve before you can release.</div>
+          : <label className="check"><input type="checkbox" checked={photoOk} onChange={(e) => setPhotoOk(e.target.checked)} />
+              <span>Their face matches this photo.</span></label>}
         <label className="check"><input type="checkbox" checked={idOk} onChange={(e) => setIdOk(e.target.checked)} />
           <span>I checked a photo ID with this name, and they signed the register.</span></label>
       </div>
@@ -105,14 +109,16 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
           <h3>Verse matched. Parent alerted.</h3>
           {approved
             ? <div className="pill ok" style={{ alignSelf: "center" }}>Parent approved</div>
+            : noPhoto
+              ? <p className="muted small" style={{ margin: 0 }}>Pack {first}'s bag. Waiting for the parent to tap Approve. If they don't respond, call the CSL.</p>
             : left > 0
               ? <><div className="code" aria-live="polite">{mmss(left)}</div>
                   <p className="muted small" style={{ margin: 0 }}>Pack {first}'s bag now. Release unlocks when the timer ends, or sooner if the parent approves.</p></>
               : <p className="muted small" style={{ margin: 0 }}>No objection from the parent.</p>}
           <Err msg={err} />
-          <button className="ok block" disabled={!ready || !photoOk || !idOk || busy} onClick={release}>
-            {busy ? "Releasing…" : !ready ? `Waiting for parent · ${mmss(left)}` : `Release ${first}`}</button>
-          {ready && (!photoOk || !idOk) && <p className="muted small" style={{ margin: 0 }}>Tick both checks above first.</p>}
+          <button className="ok block" disabled={!ready || !checksOk || busy} onClick={release}>
+            {busy ? "Releasing…" : !ready ? (noPhoto ? "Waiting for parent to approve" : `Waiting for parent · ${mmss(left)}`) : `Release ${first}`}</button>
+          {ready && !checksOk && <p className="muted small" style={{ margin: 0 }}>Tick the checks above first.</p>}
         </div>
       )}
     </>

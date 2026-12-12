@@ -93,7 +93,6 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
     const phone = normalizeNg(f.phone);
     if (f.full_name.trim().length < 3 || !f.relationship.trim()) { setErr("Name and relationship are required."); return; }
     if (!phone) { setErr("Enter a valid Nigerian mobile number for them."); return; }
-    if (!photo) { setErr("A face photo is required. Staff match it at the door."); return; }
     if (f.reason.trim().length < 5) { setErr("Give a short reason."); return; }
     if (f.kind === "one_off" && !f.to) { setErr("Set when this one-time permission ends."); return; }
     const from = f.from ? lagosLocalToIso(f.from) : new Date().toISOString();
@@ -101,7 +100,7 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
     if (to && to <= from) { setErr("End time must be after start time."); return; }
     setBusy(true); setErr(null);
     try {
-      const path = await uploadPhoto(familyId, "collector", photo);
+      const path = photo ? await uploadPhoto(familyId, "collector", photo) : null;
       const { error } = await supabase.from("collector_requests").insert({
         family_id: familyId, requested_by: uid, kind: f.kind, full_name: f.full_name.trim(), phone,
         relationship: f.relationship.trim(), photo_path: path, valid_from: from, valid_to: to, reason: f.reason.trim(),
@@ -122,7 +121,8 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
       <div><label>Full name *</label><input value={f.full_name} onChange={set("full_name")} /></div>
       <div><label>Mobile number *</label><input inputMode="tel" value={f.phone} onChange={set("phone")} placeholder="0803 123 4567" /></div>
       <div><label>Relationship to child *</label><input value={f.relationship} onChange={set("relationship")} placeholder="Aunt, driver, nanny…" /></div>
-      <PhotoInput label="Their photo" required onFile={setPhoto} />
+      <PhotoInput label="Their photo (recommended)" onFile={setPhoto} />
+      {!photo && <p className="muted small" style={{ margin: 0 }}>No photo handy? You can still send the request. But at pickup, staff can't release your child until you tap <b>Approve</b> on the alert.</p>}
       <div className="grid2">
         <div><label>From</label><input type="datetime-local" value={f.from} onChange={set("from")} /></div>
         <div><label>Until{f.kind === "one_off" ? " *" : ""}</label><input type="datetime-local" value={f.to} onChange={set("to")} /></div>
