@@ -3,7 +3,7 @@ import { checkPin, hasPin, isUnlocked, setPin, touch } from "../lib/pin";
 import { useAuth } from "../lib/auth";
 import Icon from "./Icon";
 
-function Pad({ title, sub, onDone, err }: { title: string; sub?: string; onDone: (pin: string) => void; err?: string | null }) {
+export function Pad({ title, sub, onDone, err }: { title: string; sub?: string; onDone: (pin: string) => void; err?: string | null }) {
   const [v, setV] = useState("");
   const [shake, setShake] = useState(0);
   const press = (d: string) => {

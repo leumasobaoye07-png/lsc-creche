@@ -3,11 +3,12 @@ import { isCslRole } from "../../lib/types";
 import { prettyNg } from "../../lib/phone";
 import { KindTile, LinkCell } from "../../components/ui";
 import { PushCard } from "../parent/Me";
+import { switchView } from "../../lib/view";
 
 const ROLE: Record<string, string> = { staff: "Staff", deputy_csl: "Deputy CSL", csl: "CSL", admin: "Admin", parent: "Parent" };
 
 export default function More() {
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, familyId, session } = useAuth();
   const csl = isCslRole(profile?.role);
   const admin = profile?.role === "admin";
   return (
@@ -24,6 +25,12 @@ export default function More() {
         {(csl || admin) && <LinkCell to="/staff/signin-code" icon="key" color="#ff9500" title="Sign-in code" sub="Let a parent or staff member sign in" />}
         {csl && <LinkCell to="/staff/requests" icon="people" color="#34c759" title="Collector requests" />}
         {admin && <LinkCell to="/staff/admin" icon="shield" color="#8e8e93" title="People and roles" sub="Approve new staff here" />}
+      </div>
+      <div className="group" style={{ marginTop: 20 }}>
+        <button className="cell link inset" onClick={() => switchView(session!.user.id, "parent")}>
+          <KindTile color="#007aff" icon="baby" />
+          <div className="main"><div>Parent app</div><div className="sub">{familyId ? "See your own children" : "Register your family"}</div></div>
+        </button>
       </div>
       <PushCard />
       <div className="group" style={{ marginTop: 20 }}>
