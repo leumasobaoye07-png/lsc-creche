@@ -41,6 +41,7 @@ button { font-family: inherit; }
 .nav .side { min-width: 64px; display: flex; gap: 6px; align-items: center; }
 .nav .side.r { justify-content: flex-end; }
 h1.large { font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: .01em; margin: 14px 0 4px; }
+.greet { font-size: 17px; font-weight: 600; color: var(--label2); margin: 14px 0 -10px; }
 .subtitle { color: var(--label2); font-size: 15px; margin: 0 0 14px; }
 h2 { font-size: 22px; font-weight: 700; letter-spacing: .01em; margin: 26px 0 8px; }
 h3 { font-size: 17px; font-weight: 600; margin: 0; }

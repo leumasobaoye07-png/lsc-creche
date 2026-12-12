@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { baby, babyFirst } from "../../lib/names";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase, errMsg } from "../../lib/supabase";
+import { greeting } from "../../lib/greeting";
 import { useAuth } from "../../lib/auth";
 import { age, lagosToday, time } from "../../lib/format";
 import { isCslRole, type RosterRow } from "../../lib/types";
@@ -71,6 +73,7 @@ export default function Door() {
 
   return (
     <div>
+      <p className="greet">{greeting({ role: profile?.role, fullName: profile?.full_name })}</p>
       <div className="row" style={{ alignItems: "flex-end" }}>
         <h1 className="large grow">Check-in</h1>
         {sess && <Link className="btn sm" to="/staff/scan" style={{ marginBottom: 6 }}><Icon name="scan" />Scan</Link>}
@@ -98,7 +101,7 @@ export default function Door() {
               <div className="row">
                 <Photo path={r.photo_path} />
                 <div className="grow">
-                  <h3 className="ellipsis">{r.child_name}</h3>
+                  <h3 className="ellipsis">{baby(r.child_name)}</h3>
                   <div className="muted small ellipsis">{age(r.dob)} · {r.family_name}</div>
                   {r.allergies && <div className="tag-allergy">⚠ {r.allergies}</div>}
                 </div>
@@ -114,7 +117,7 @@ export default function Door() {
                 <div className="row" style={{ marginTop: 12 }}>
                   {!r.attendance_id && (
                     <button className="sm grow" disabled={!r.consent || busy === r.child_id}
-                      onClick={() => run(r.child_id, () => supabase.rpc("check_in", { p_child_id: r.child_id }), `${r.child_name.split(" ")[0]} checked in`)}>
+                      onClick={() => run(r.child_id, () => supabase.rpc("check_in", { p_child_id: r.child_id }), `${babyFirst(r.child_name)} checked in`)}>
                       {busy === r.child_id ? "…" : "Check in"}</button>)}
                   {inNow && <button className="sm tinted grow" onClick={() => setLogFor(r)}><Icon name="plus" />Log</button>}
                   {inNow && <button className={`sm grow ${r.release_locked ? "danger" : "ok"}`} onClick={() => nav(`/staff/release/${r.attendance_id}`)}>

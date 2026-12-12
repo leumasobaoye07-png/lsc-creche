@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { baby, babyFirst } from "../../lib/names";
 import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { type Kind, KIND, KINDS } from "../../lib/activity";
@@ -53,7 +54,7 @@ export default function LoggerSheet({ targets, preselect, sessionId, initialKind
     onSaved?.(); onClose();
   };
 
-  const title = single ? targets[0].child_name.split(" ")[0] : "Log activity";
+  const title = single ? babyFirst(targets[0].child_name) : "Log activity";
 
   return (
     <Sheet title={title} onClose={onClose} action={def ? <button className="strong" disabled={!valid || busy} onClick={save}>Save</button> : undefined}>
@@ -98,7 +99,7 @@ export default function LoggerSheet({ targets, preselect, sessionId, initialKind
               <div className="group">
                 {targets.map((t) => (
                   <label key={t.child_id} className="cell" style={{ cursor: "pointer" }}>
-                    <span className="main">{t.child_name}</span>
+                    <span className="main">{baby(t.child_name)}</span>
                     <input type="checkbox" checked={ids.includes(t.child_id)} onChange={(e) => setIds(e.target.checked ? [...ids, t.child_id] : ids.filter((x) => x !== t.child_id))} />
                   </label>
                 ))}

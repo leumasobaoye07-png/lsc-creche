@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { baby, babyFirst } from "../../lib/names";
 import { Link, useParams } from "react-router-dom";
 import QRCode from "qrcode";
 import { supabase, errMsg } from "../../lib/supabase";
@@ -67,7 +68,7 @@ export default function Pickup() {
 
   if (state === "loading") return <Loading />;
   if (state === "released") return (
-    <div className="card center"><h3>{childName || "Your child"} has been collected</h3>
+    <div className="card center"><h3>{childName ? baby(childName) : "Your child"} has been collected</h3>
       <p className="muted">This code is no longer valid.</p><Link to="/">Back home</Link></div>);
   if (state === "none") return (
     <div className="card"><Err msg={err} /><h3>No live pickup code</h3>
@@ -76,7 +77,7 @@ export default function Pickup() {
   return (
     <>
     <div className="card center stack" style={{ marginTop: 16 }}>
-      <h3>Collecting {childName || "your child"} yourself?</h3>
+      <h3>Collecting {childName ? babyFirst(childName) : "your child"} yourself?</h3>
       <p className="muted small">Just sign the register at the door. Staff check your face and release. Only show this code if staff ask for it. Never send a screenshot: it changes every {STEP} seconds.</p>
       {qr && <img className="qr" src={qr} alt="Pickup QR code" />}
       <div className="code" aria-live="polite">{code.slice(0, 3)} {code.slice(3)}</div>

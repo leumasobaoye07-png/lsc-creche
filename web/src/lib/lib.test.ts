@@ -50,3 +50,28 @@ describe("verse pickup", () => {
     expect(m).toContain("(Psalms 23:1)");
   });
 });
+
+import { greeting, shortName } from "./greeting";
+describe("greeting", () => {
+  const noon = new Date("2026-12-12T13:00:00Z"); // 14:00 Lagos
+  it("parents by child", () => {
+    expect(greeting({ role: "parent", fullName: "Ada Obaoye", relationship: "Mother", childName: "Darasimi Obaoye", now: noon })).toBe("Good afternoon, Mummy Darasimi Obaoye");
+    expect(greeting({ role: "parent", fullName: "Samuel Obaoye", relationship: "Father", childName: "Darasimi", now: noon })).toBe("Good afternoon, Daddy Darasimi");
+    expect(greeting({ role: "parent", fullName: "Kemi Ade", relationship: "Guardian", childName: "Tolu", now: noon })).toBe("Good afternoon, Kemi");
+  });
+  it("staff roles", () => {
+    expect(greeting({ role: "csl", fullName: "Aunty Blessing", now: noon })).toBe("Good afternoon, Aunty Blessing");
+    expect(greeting({ role: "csl", fullName: "Grace Johnson", now: noon })).toBe("Good afternoon, CSL Grace");
+    expect(greeting({ role: "admin", fullName: "Samuel Obaoye", now: new Date("2026-12-12T07:00:00Z") })).toBe("Good morning, Admin Samuel");
+    expect(shortName("Aunty Blessing Okoro")).toBe("Aunty Blessing");
+  });
+});
+
+import { baby, babyFirst } from "./names";
+describe("baby names", () => {
+  it("prefixes once", () => {
+    expect(baby("Darasimi Obaoye")).toBe("Baby Darasimi Obaoye");
+    expect(baby("Baby Tolu")).toBe("Baby Tolu");
+    expect(babyFirst("Darasimi Obaoye")).toBe("Baby Darasimi");
+  });
+});

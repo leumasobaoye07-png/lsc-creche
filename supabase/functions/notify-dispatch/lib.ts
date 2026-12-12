@@ -62,7 +62,8 @@ export interface Ctx { childName?: string | null; cslPhone: string; brand: strin
 
 export function render(row: OutboxRow, ctx: Ctx): Message {
   const p = row.payload ?? {};
-  const child = firstName(ctx.childName ?? p.child);
+  const cn = firstName(ctx.childName ?? p.child);
+  const child = cn === "your child" ? cn : `Baby ${cn.replace(/^baby$/i, "")}`.trim(); // Samuel: always "Baby <name>"
   const t = lagosTime(p.at);
   const b = ctx.brand;
   switch (row.kind) {
