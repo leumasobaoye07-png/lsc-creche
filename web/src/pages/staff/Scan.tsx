@@ -8,7 +8,7 @@ export default function Scan() {
   const [bad, setBad] = useState(false);
   return (
     <div className="stack" style={{ marginTop: 16 }}>
-      <h2>Scan pickup QR</h2>
+      <h1 className="large">Scan</h1>
       <Scanner onResult={(t) => {
         const p = decodeQr(t);
         if (!p) { setBad(true); return; }

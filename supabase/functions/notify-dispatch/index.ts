@@ -29,8 +29,8 @@ let configured: { brand: string; csl: string } | null = null;
 function config() {
   if (configured) return configured;
   webpush.setVapidDetails(env("VAPID_SUBJECT"), env("VAPID_PUBLIC_KEY"), env("VAPID_PRIVATE_KEY"));
-  for (const k of ["TERMII_API_KEY", "TERMII_BASE_URL", "TERMII_SENDER_ID"]) env(k);
-  configured = { brand: env("BRAND", "LSC Creche"), csl: env("CSL_PHONE") };
+  // Termii/CSL are optional: push keeps working before SMS is live; SMS rows fail per-row and retry.
+  configured = { brand: env("BRAND", "LSC Creche"), csl: Deno.env.get("CSL_PHONE") ?? "the creche" };
   return configured;
 }
 
@@ -92,10 +92,16 @@ async function deliver(row: OutboxRow): Promise<string[]> {
   }
 
   if (r.sms === "always" || (r.sms === "fallback" && pushed === 0)) {
-    const phone = await phoneFor(row);
-    if (!phone) throw new Error("no valid phone for SMS");
-    await sendSms(phone, msg.sms);
-    via.push("sms");
+    try {
+      const phone = await phoneFor(row);
+      if (!phone) throw new Error("no valid phone for SMS");
+      await sendSms(phone, msg.sms);
+      via.push("sms");
+    } catch (e) {
+      // Push already reached the device: don't retry the row (that would re-push).
+      if (pushed === 0) throw e;
+      via.push(`sms_failed:${(e instanceof Error ? e.message : String(e)).slice(0, 80)}`);
+    }
   }
 
   if (via.length === 0) throw new Error("nothing delivered");

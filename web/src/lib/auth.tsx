@@ -14,6 +14,7 @@ interface Ctx {
 }
 const AuthCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useAuth = () => useContext(AuthCtx);
+export async function signOutNow() { lock(); await supabase.auth.signOut(); }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);

@@ -38,7 +38,7 @@ export default function Requests() {
   if (!rows) return <><Err msg={err} />{!err && <Loading />}</>;
   return (
     <div>
-      <h2>Collector requests</h2>
+      <h1 className="large">Requests</h1>
       <Err msg={err} />
       {rows.length === 0 && <p className="muted">No pending requests.</p>}
       {rows.map((r) => (

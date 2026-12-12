@@ -35,7 +35,7 @@ export default function Admin() {
   if (!rows) return <><Err msg={err} />{!err && <Loading />}</>;
   return (
     <div>
-      <h2>People and roles</h2>
+      <h1 className="large">People</h1>
       <p className="muted small">New staff sign in, choose "I'm crèche staff", then appear here as Parent. Promote them below. Only one CSL at a time.</p>
       <Err msg={err} />{ok && <div className="alert ok">{ok}</div>}
       <input placeholder="Search name or phone" value={q} onChange={(e) => setQ(e.target.value)} />

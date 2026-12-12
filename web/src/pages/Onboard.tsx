@@ -2,12 +2,13 @@ import { useState } from "react";
 import { supabase, errMsg } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { uploadPhoto } from "../lib/photos";
-import { Err, PhotoInput, SignOut, Top } from "../components/ui";
+import { Chips, Err, KindTile, Nav, PhotoInput, SignOut } from "../components/ui";
+import Icon from "../components/Icon";
 
 const RELS = ["Mother", "Father", "Guardian", "Grandparent", "Other"];
 
 export default function Onboard({ onStaff }: { onStaff: () => void }) {
-  const { profile, refresh } = useAuth();
+  const { refresh, profile } = useAuth();
   const [mode, setMode] = useState<"pick" | "parent" | "staff">("pick");
   const [name, setName] = useState(profile?.full_name ?? "");
   const [family, setFamily] = useState("");
@@ -42,38 +43,47 @@ export default function Onboard({ onStaff }: { onStaff: () => void }) {
     await refresh();
   };
 
+  const back = mode !== "pick" ? <button onClick={() => { setMode("pick"); setErr(null); }}><Icon name="back" size={22} /> Back</button> : null;
+
   return (
     <>
-      <Top title="Welcome" right={<SignOut />} />
+      <Nav title={mode === "pick" ? "" : mode === "parent" ? "Register family" : "Staff sign-up"} left={back} right={<SignOut />} />
       <div className="app">
         {mode === "pick" && (
-          <div className="stack" style={{ marginTop: 20 }}>
-            <h2>Who are you?</h2>
-            <button className="block" onClick={() => setMode("parent")}>I'm a parent or guardian</button>
-            <button className="block secondary" onClick={() => setMode("staff")}>I'm crèche staff</button>
-          </div>
+          <>
+            <h1 className="large">Welcome</h1>
+            <p className="subtitle">How will you use LSC Crèche?</p>
+            <div className="group">
+              <button className="cell link inset" onClick={() => setMode("parent")}>
+                <KindTile color="#007aff" icon="baby" />
+                <div className="main"><div>I'm a parent or guardian</div><div className="sub">Register your family and children</div></div>
+                <Icon name="chevron" className="chev" />
+              </button>
+              <button className="cell link inset" onClick={() => setMode("staff")}>
+                <KindTile color="#34c759" icon="shield" />
+                <div className="main"><div>I'm crèche staff</div><div className="sub">Needs admin approval</div></div>
+                <Icon name="chevron" className="chev" />
+              </button>
+            </div>
+          </>
         )}
         {mode === "parent" && (
-          <div className="card stack">
-            <h3>Register your family</h3>
-            <div><label>Your full name *</label><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
-            <div><label>Family name *</label><input value={family} onChange={(e) => setFamily(e.target.value)} placeholder="e.g. The Okafor Family" /></div>
-            <div><label>Your relationship to the child(ren)</label>
-              <select value={rel} onChange={(e) => setRel(e.target.value)}>{RELS.map((r) => <option key={r}>{r}</option>)}</select></div>
-            <PhotoInput label="Your photo (face clearly visible)" required onFile={setPhoto} />
+          <div style={{ paddingTop: 16 }}>
+            <div className="field"><label>Your full name</label><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
+            <div className="field"><label>Family name</label><input value={family} onChange={(e) => setFamily(e.target.value)} placeholder="The Okafor Family" /></div>
+            <div className="field"><label>You are the child's</label><Chips value={rel} onChange={setRel} options={RELS} /></div>
+            <PhotoInput label="Your photo — face clearly visible" required onFile={setPhoto} />
+            <p className="section-f" style={{ margin: "-4px 4px 14px" }}>Staff compare this photo with the person at the door before releasing your child.</p>
             <Err msg={err} />
-            <button className="block" disabled={busy} onClick={registerParent}>{busy ? "Saving…" : "Register"}</button>
-            <button className="link" onClick={() => setMode("pick")}>Back</button>
+            <button className="block" disabled={busy} onClick={registerParent}>{busy ? "Saving…" : "Create family"}</button>
           </div>
         )}
         {mode === "staff" && (
-          <div className="card stack">
-            <h3>Staff sign-up</h3>
-            <p className="muted">After you register, the crèche admin must approve your staff access.</p>
-            <div><label>Your full name *</label><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
+          <div style={{ paddingTop: 16 }}>
+            <div className="field"><label>Your full name</label><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
             <Err msg={err} />
-            <button className="block" disabled={busy} onClick={registerStaff}>{busy ? "Saving…" : "Register as staff"}</button>
-            <button className="link" onClick={() => setMode("pick")}>Back</button>
+            <button className="block" disabled={busy} onClick={registerStaff}>{busy ? "Saving…" : "Request staff access"}</button>
+            <p className="section-f">The crèche admin approves staff access.</p>
           </div>
         )}
       </div>

@@ -1,46 +1,89 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
 import { clearPin } from "../../lib/pin";
 import { disablePush, enablePush, needsInstallForPush, pushStatus } from "../../lib/push";
 import { prettyNg } from "../../lib/phone";
-import { errMsg } from "../../lib/supabase";
-import { Err } from "../../components/ui";
+import { supabase, errMsg } from "../../lib/supabase";
+import { age } from "../../lib/format";
+import type { Child } from "../../lib/types";
+import { Err, KindTile, LinkCell, Photo } from "../../components/ui";
+import Icon from "../../components/Icon";
 
 export function PushCard() {
   const { session } = useAuth();
   const [st, setSt] = useState<string>("…");
+  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const refresh = () => pushStatus().then(setSt);
-  useEffect(() => { refresh(); }, []);
+  const refresh = useCallback(() => { pushStatus().then(setSt); }, []);
+  useEffect(() => { refresh(); }, [refresh]);
+  const toggle = async (on: boolean) => {
+    setBusy(true); setErr(null);
+    try { if (on) await enablePush(session!.user.id); else await disablePush(); } catch (e) { setErr(errMsg(e)); }
+    setBusy(false); refresh();
+  };
+  const ios = needsInstallForPush();
   return (
-    <div className="card stack">
-      <h3>Notifications</h3>
-      {needsInstallForPush() ? (
-        <p className="muted small">On iPhone, tap Share → <b>Add to Home Screen</b>, then open the app from your home screen to turn on alerts. Until then you still get SMS.</p>
-      ) : st === "unsupported" ? <p className="muted small">This browser cannot receive app alerts. You will get SMS instead.</p>
-        : st === "denied" ? <p className="muted small">Alerts are blocked in your browser settings. You will get SMS instead.</p>
-        : st === "on" ? <><p className="muted small">Check-in and pickup alerts are on for this device.</p>
-            <button className="secondary" onClick={async () => { await disablePush(); refresh(); }}>Turn off on this device</button></>
-        : <><p className="muted small">Get instant check-in and pickup alerts. Security alerts always come by SMS too.</p>
-            <button onClick={async () => { try { await enablePush(session!.user.id); setErr(null); } catch (e) { setErr(errMsg(e)); } refresh(); }}>Turn on alerts</button></>}
+    <>
+      <p className="section-h">Notifications</p>
+      <div className="group">
+        <div className="cell inset">
+          <KindTile color="#ff3b30" icon="bell" />
+          <div className="main"><div>App alerts</div>
+            <div className="sub">{ios ? "Add to Home Screen first (Share → Add to Home Screen)" : st === "unsupported" ? "Not supported here, so you'll get SMS" : st === "denied" ? "Blocked in browser settings, so you'll get SMS" : "Check-in, pickup and daily updates"}</div></div>
+          <label className="toggle" aria-label="App alerts">
+            <input type="checkbox" disabled={busy || ios || st === "unsupported" || st === "denied"} checked={st === "on"} onChange={(e) => toggle(e.target.checked)} />
+            <span />
+          </label>
+        </div>
+      </div>
+      <p className="section-f">Safety alerts (pickup, lockout, incidents) always come by SMS too.</p>
       <Err msg={err} />
-    </div>
+    </>
   );
 }
 
 export default function Me() {
-  const { profile, session, signOut } = useAuth();
+  const { profile, session, familyId, signOut } = useAuth();
+  const [kids, setKids] = useState<Child[]>([]);
+  useEffect(() => {
+    supabase.from("children").select("*").eq("family_id", familyId!).eq("active", true).order("full_name").then(({ data }) => setKids((data as Child[]) ?? []));
+  }, [familyId]);
+
   return (
     <div>
-      <h2>{profile?.full_name}</h2>
-      <p className="muted">{prettyNg(profile?.phone)}</p>
-      <PushCard />
-      <div className="card stack">
-        <h3>Security</h3>
-        <p className="muted small">Forgot your PIN? Reset it below. You will sign in again by SMS, then set a new PIN.</p>
-        <button className="secondary" onClick={async () => { clearPin(session!.user.id); await signOut(); }}>Reset PIN and sign out</button>
-        <button className="danger" onClick={signOut}>Sign out</button>
+      <h1 className="large">Account</h1>
+      <div className="card row">
+        <div className="avatar xl" style={{ display: "grid", placeItems: "center", fontSize: 32, fontWeight: 600, color: "var(--label2)" }}>{profile?.full_name.slice(0, 1)}</div>
+        <div className="grow"><h3 style={{ fontSize: 20 }}>{profile?.full_name}</h3><div className="muted">{prettyNg(profile?.phone)}</div></div>
       </div>
+
+      <p className="section-h">Children</p>
+      <div className="group">
+        {kids.map((k) => (
+          <div key={k.id} className="cell"><Photo path={k.photo_path} className="avatar sm" /><div className="main"><div>{k.full_name}</div><div className="sub">{age(k.dob)}{k.allergies ? ` · Allergy: ${k.allergies}` : ""}</div></div></div>
+        ))}
+        <Link to="/children/new" className="cell link"><span className="main" style={{ color: "var(--accent)" }}>Add a child</span><Icon name="plus" className="chev" /></Link>
+      </div>
+
+      <PushCard />
+
+      <p className="section-h">Records</p>
+      <div className="group">
+        <LinkCell to="/reports" icon="doc" color="#ff9500" title="Accident & incident reports" />
+        <LinkCell to="/collectors" icon="people" color="#34c759" title="Who can collect" />
+      </div>
+
+      <p className="section-h">Security</p>
+      <div className="group">
+        <button className="cell link inset" onClick={async () => { clearPin(session!.user.id); await signOut(); }}>
+          <KindTile color="#8e8e93" icon="key" /><div className="main"><div>Reset PIN</div><div className="sub">Signs you out. Sign in by SMS, then set a new PIN.</div></div>
+        </button>
+        <button className="cell link inset" onClick={signOut}>
+          <KindTile color="#ff3b30" icon="logout" /><div className="main" style={{ color: "var(--red)" }}>Sign out</div>
+        </button>
+      </div>
+      <p className="section-f center" style={{ marginTop: 24 }}>LSC Crèche · Lugbe, Abuja</p>
     </div>
   );
 }

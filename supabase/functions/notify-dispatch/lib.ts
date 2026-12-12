@@ -25,6 +25,7 @@ export const FORCE_SMS = new Set([
   "release_locked",
   "collector_code",
   "collector_approved",
+  "incident",
 ]);
 
 export interface Route { push: boolean; sms: "always" | "fallback" | "never" }
@@ -78,7 +79,7 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
         title: `${child} has been collected`,
         body: `Collected by ${who} at ${t}${fb}.`,
         sms: `${b}: ${child} collected by ${who} at ${t}${fb}. Not expected? Call CSL now: ${ctx.cslPhone}`,
-        url: `/history`,
+        url: `/inbox`,
       };
     }
     case "release_locked":
@@ -111,6 +112,32 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
         body: `${p.name} was not approved.${p.note ? " " + p.note : ""}`,
         sms: `${b}: Your request for ${p.name} to collect was declined. Open the app for details.`,
         url: "/collectors",
+      };
+    case "incident": {
+      const form = String(p.form ?? "Report");
+      return {
+        title: `${form}: ${child}`,
+        body: `Staff filed a report for ${child}. Please read and acknowledge it.`,
+        sms: `${b}: Staff filed a ${form.toLowerCase()} for ${child}. Please open the app to read it. Questions? CSL: ${ctx.cslPhone}`,
+        url: "/reports",
+      };
+    }
+    case "health_note": {
+      const what = p.kind === "medication" ? "Medication given" : "Health note";
+      const note = typeof p.note === "string" && p.note ? `: ${p.note}` : "";
+      return {
+        title: `${what} for ${child}`,
+        body: `${t}${note}`.slice(0, 180),
+        sms: `${b}: ${what} for ${child} at ${t}${note}`.slice(0, 160),
+        url: "/",
+      };
+    }
+    case "announcement":
+      return {
+        title: String(p.title ?? b).slice(0, 80),
+        body: String(p.preview ?? "").slice(0, 160),
+        sms: `${b}: ${String(p.title ?? "New announcement")}. Open the app to read.`.slice(0, 160),
+        url: "/inbox",
       };
     default:
       return { title: b, body: "You have a new notification.", sms: `${b}: open the app for an update.`, url: "/" };

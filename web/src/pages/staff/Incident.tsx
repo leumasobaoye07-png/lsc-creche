@@ -33,7 +33,7 @@ export default function Incident() {
 
   return (
     <div className="card stack" style={{ marginTop: 16 }}>
-      <h3>Accident / incident report</h3>
+      <h1 className="large" style={{margin:0}}>Incident report</h1>
       {ok && <div className="alert ok">Report saved. The parent can read and acknowledge it in their app.</div>}
       <div><label>Form</label><select value={f.form} onChange={set("form")}>{forms.map((x) => <option key={x.code} value={x.code}>Form {x.code}: {x.title}</option>)}</select></div>
       <div><label>Child (checked in today)</label><select value={f.child} onChange={set("child")}>

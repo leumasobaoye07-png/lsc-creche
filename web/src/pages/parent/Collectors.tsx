@@ -47,8 +47,8 @@ export default function Collectors() {
 
   return (
     <div>
-      <h2>Who can collect</h2>
-      <p className="muted small">The crèche never releases your child to anyone not on this list. New people need CSL approval.</p>
+      <h1 className="large">Collectors</h1>
+      <p className="subtitle">The crèche never releases your child to anyone not on this list. New people need CSL approval.</p>
       <Err msg={err} />
       {live.map((c) => (
         <div className="card row" key={c.id}>

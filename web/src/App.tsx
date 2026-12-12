@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useOutletContext } from "react-router-dom";
 import { AuthProvider, useAuth } from "./lib/auth";
+import { useUnread } from "./lib/inbox";
 import { isCslRole, isStaffRole } from "./lib/types";
-import { Loading, SignOut, Tabs, Top } from "./components/ui";
+import { Loading, Nav, SignOut, Tabs, ToastHost } from "./components/ui";
 import { PinGate } from "./components/PinGate";
 import Login from "./pages/Login";
 import Onboard from "./pages/Onboard";
@@ -12,37 +13,43 @@ const Pickup = lazy(() => import("./pages/parent/Pickup"));
 const AddChild = lazy(() => import("./pages/parent/AddChild"));
 const Collectors = lazy(() => import("./pages/parent/Collectors"));
 const Incidents = lazy(() => import("./pages/parent/Incidents"));
+const Inbox = lazy(() => import("./pages/parent/Inbox"));
 const Me = lazy(() => import("./pages/parent/Me"));
 const Door = lazy(() => import("./pages/staff/Door"));
+const Log = lazy(() => import("./pages/staff/Log"));
 const Scan = lazy(() => import("./pages/staff/Scan"));
 const Release = lazy(() => import("./pages/staff/Release"));
 const Requests = lazy(() => import("./pages/staff/Requests"));
 const Admin = lazy(() => import("./pages/staff/Admin"));
 const Incident = lazy(() => import("./pages/staff/Incident"));
-const StaffMe = lazy(() => import("./pages/parent/Me").then((m) => ({ default: () => <div><h2>Alerts</h2><m.PushCard /></div> })));
+const Announcements = lazy(() => import("./pages/staff/Announcements"));
+const More = lazy(() => import("./pages/staff/More"));
 
 const STAFF_PENDING = (uid: string) => `lsc.staffPending.${uid}`;
 
 function ParentLayout() {
+  const [unread, refresh] = useUnread(true);
   return (
     <>
-      <Top title="LSC Crèche" />
-      <div className="app"><Suspense fallback={<Loading />}><Outlet /></Suspense></div>
-      <Tabs items={[{ to: "/", label: "Home", end: true }, { to: "/collectors", label: "Collectors" }, { to: "/reports", label: "Reports" }, { to: "/me", label: "Me" }]} />
+      <div className="app top"><Suspense fallback={<Loading />}><Outlet context={refresh} /></Suspense></div>
+      <Tabs items={[
+        { to: "/", label: "Today", icon: "home", end: true },
+        { to: "/inbox", label: "Inbox", icon: "bell", badge: unread },
+        { to: "/collectors", label: "Collectors", icon: "people" },
+        { to: "/me", label: "Account", icon: "person" },
+      ]} />
     </>
   );
 }
 
 function StaffLayout() {
   const { profile } = useAuth();
-  const items = [{ to: "/staff", label: "Door", end: true }, { to: "/staff/incident", label: "Report" }];
-  if (isCslRole(profile?.role)) items.push({ to: "/staff/requests", label: "Requests" });
-  if (profile?.role === "admin") items.push({ to: "/staff/admin", label: "Admin" });
-  items.push({ to: "/staff/alerts", label: "Alerts" });
+  const items = [{ to: "/staff", label: "Door", icon: "door", end: true }, { to: "/staff/log", label: "Daily log", icon: "list" }];
+  if (isCslRole(profile?.role)) items.push({ to: "/staff/requests", label: "Requests", icon: "people" });
+  items.push({ to: "/staff/more", label: "More", icon: "more" });
   return (
     <>
-      <Top title={`LSC Crèche · ${profile?.full_name.split(" ")[0]}`} right={<SignOut />} />
-      <div className="app wide"><Suspense fallback={<Loading />}><Outlet /></Suspense></div>
+      <div className="app wide top"><Suspense fallback={<Loading />}><Outlet /></Suspense></div>
       <Tabs items={items} />
     </>
   );
@@ -53,14 +60,21 @@ function StaffPending() {
   useEffect(() => { const t = setInterval(refresh, 15_000); return () => clearInterval(t); }, [refresh]);
   return (
     <>
-      <Top title="LSC Crèche" right={<SignOut />} />
-      <div className="app"><div className="card stack" style={{ marginTop: 20 }}>
-        <h3>Waiting for approval</h3>
-        <p className="muted">Ask the crèche admin to give you staff access. This page updates by itself.</p>
-        <button className="link" onClick={() => { localStorage.removeItem(STAFF_PENDING(session!.user.id)); location.reload(); }}>I'm actually a parent</button>
-      </div></div>
+      <Nav right={<SignOut />} />
+      <div className="app">
+        <div className="empty">
+          <h1 className="large">Almost there</h1>
+          <p className="muted">Ask the crèche admin to approve your staff access. This screen updates by itself.</p>
+          <button className="link" onClick={() => { localStorage.removeItem(STAFF_PENDING(session!.user.id)); location.reload(); }}>I'm actually a parent</button>
+        </div>
+      </div>
     </>
   );
+}
+
+function ParentInbox() {
+  const refresh = useOutletContext<() => void>();
+  return <Inbox onRead={refresh} />;
 }
 
 function Gate() {
@@ -68,21 +82,23 @@ function Gate() {
   const [, setTick] = useState(0);
   if (loading) return <Loading />;
   if (!session) return <Login />;
-  if (profile && !profile.active) return <><Top title="LSC Crèche" right={<SignOut />} /><div className="app"><div className="alert bad">This account is disabled. Contact the crèche.</div></div></>;
-  const staff = isStaffRole(profile?.role);
+  if (profile && !profile.active) return <><Nav right={<SignOut />} /><div className="app"><div className="alert bad" style={{ marginTop: 20 }}>This account is disabled. Contact the crèche.</div></div></>;
 
-  if (staff) {
+  if (isStaffRole(profile?.role)) {
     localStorage.removeItem(STAFF_PENDING(session.user.id));
+    const csl = isCslRole(profile?.role), admin = profile?.role === "admin";
     return (
       <Routes>
         <Route path="/staff" element={<StaffLayout />}>
           <Route index element={<Door />} />
+          <Route path="log" element={<Log />} />
           <Route path="scan" element={<Scan />} />
           <Route path="release/:aid" element={<Release />} />
           <Route path="incident" element={<Incident />} />
-          <Route path="alerts" element={<StaffMe />} />
-          {isCslRole(profile?.role) && <Route path="requests" element={<Requests />} />}
-          {profile?.role === "admin" && <Route path="admin" element={<Admin />} />}
+          <Route path="more" element={<More />} />
+          {csl && <Route path="requests" element={<Requests />} />}
+          {(csl || admin) && <Route path="announcements" element={<Announcements />} />}
+          {admin && <Route path="admin" element={<Admin />} />}
         </Route>
         <Route path="*" element={<Navigate to="/staff" replace />} />
       </Routes>
@@ -101,6 +117,7 @@ function Gate() {
         <Route path="children/new" element={<AddChild />} />
         <Route path="pickup/:aid" element={<PinGate><Pickup /></PinGate>} />
         <Route path="collectors" element={<Collectors />} />
+        <Route path="inbox" element={<ParentInbox />} />
         <Route path="reports" element={<Incidents />} />
         <Route path="me" element={<Me />} />
       </Route>
@@ -112,7 +129,7 @@ function Gate() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider><Gate /></AuthProvider>
+      <AuthProvider><Gate /><ToastHost /></AuthProvider>
     </BrowserRouter>
   );
 }

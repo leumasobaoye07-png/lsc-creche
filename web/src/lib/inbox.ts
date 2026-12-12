@@ -1,0 +1,43 @@
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "./supabase";
+import { time } from "./format";
+
+export interface Note { id: number; kind: string; payload: Record<string, unknown>; created_at: string; read_at: string | null }
+
+const first = (s: unknown) => (typeof s === "string" && s.trim() ? s.trim().split(/\s+/)[0] : "Your child");
+
+/** Mirrors notify-dispatch render() so the inbox reads like the push. */
+export function renderNote(n: Note): { title: string; body: string; icon: string; color: string; to: string } {
+  const p = n.payload ?? {};
+  const c = first(p.child);
+  const t = time((p.at as string) ?? n.created_at);
+  switch (n.kind) {
+    case "check_in": return { title: `${c} checked in`, body: `Checked in at ${t}.`, icon: "login", color: "#34c759", to: `/pickup/${p.attendance_id ?? ""}` };
+    case "check_out": return { title: `${c} was collected`, body: `By ${p.collector ?? "an authorised collector"} at ${t}${p.fallback ? " (CSL-verified)" : ""}.`, icon: "logout", color: "#007aff", to: "/" };
+    case "release_locked": return { title: `Pickup locked for ${c}`, body: "5 failed attempts. The CSL will call you.", icon: "lock", color: "#ff3b30", to: "/" };
+    case "collector_approved": return { title: "Collector approved", body: `${p.name} can now collect.`, icon: "people", color: "#34c759", to: "/collectors" };
+    case "collector_rejected": return { title: "Collector request declined", body: `${p.name} was not approved.${p.note ? ` ${p.note}` : ""}`, icon: "people", color: "#ff9500", to: "/collectors" };
+    case "incident": return { title: `${p.form ?? "Report"}: ${c}`, body: "Please read and acknowledge it.", icon: "doc", color: "#ff3b30", to: "/reports" };
+    case "health_note": return { title: `${p.kind === "medication" ? "Medication given" : "Health note"} · ${c}`, body: `${t}${p.note ? ` · ${p.note}` : ""}`, icon: p.kind === "medication" ? "pill" : "thermo", color: "#ff2d55", to: "/" };
+    case "announcement": return { title: String(p.title ?? "Announcement"), body: String(p.preview ?? ""), icon: "megaphone", color: "#5856d6", to: `/inbox?a=${p.announcement_id ?? ""}` };
+    default: return { title: "LSC Crèche", body: "You have an update.", icon: "bell", color: "#8e8e93", to: "/" };
+  }
+}
+
+export function useUnread(enabled: boolean): [number, () => void] {
+  const [n, setN] = useState(0);
+  const load = useCallback(async () => {
+    if (!enabled) return;
+    const { data } = await supabase.rpc("my_unread_count");
+    setN(typeof data === "number" ? data : 0);
+  }, [enabled]);
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 45_000);
+    const v = () => { if (!document.hidden) load(); };
+    document.addEventListener("visibilitychange", v);
+    navigator.serviceWorker?.addEventListener?.("message", load);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", v); navigator.serviceWorker?.removeEventListener?.("message", load); };
+  }, [load]);
+  return [n, load];
+}
