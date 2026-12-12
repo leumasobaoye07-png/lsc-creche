@@ -8,6 +8,8 @@ import { isCslRole } from "../../lib/types";
 import { Empty, Err, KindTile, Loading, toast } from "../../components/ui";
 import Icon from "../../components/Icon";
 import LoggerSheet, { type LogTarget } from "./LoggerSheet";
+import MilestoneSheet from "./MilestoneSheet";
+import { MS_COLOR } from "../../lib/milestones";
 import { useRoster } from "./Door";
 
 export default function Log() {
@@ -15,6 +17,7 @@ export default function Log() {
   const { rows, sess } = useRoster();
   const [logs, setLogs] = useState<ActivityLog[] | null>(null);
   const [open, setOpen] = useState<Kind | "any" | null>(null);
+  const [ms, setMs] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -56,6 +59,13 @@ export default function Log() {
               <button key={k.kind} className="kind" onClick={() => setOpen(k.kind)}><KindTile color={k.color} icon={k.icon} lg />{k.label}</button>
             ))}
           </div>
+          <div className="group" style={{ marginTop: 14 }}>
+            <button className="cell link inset" onClick={() => setMs(true)}>
+              <KindTile color={MS_COLOR} icon="sparkle" />
+              <div className="main"><div>Milestone</div><div className="sub">Something new? Parents are told straight away.</div></div>
+              <Icon name="chevron" className="chev" />
+            </button>
+          </div>
         </>
       )}
 
@@ -94,6 +104,7 @@ export default function Log() {
       )}
       {open && <LoggerSheet targets={present} preselect={open === "any" ? [] : present.map((p) => p.child_id)} initialKind={open === "any" ? undefined : open}
         sessionId={sess?.id ?? null} onClose={() => setOpen(null)} onSaved={load} />}
+      {ms && <MilestoneSheet targets={present} onClose={() => setMs(false)} />}
     </div>
   );
 }

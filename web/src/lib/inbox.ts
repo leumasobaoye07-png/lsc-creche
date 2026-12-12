@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { time } from "./format";
+import { babyFirst } from "./names";
 
 export interface Note { id: number; kind: string; payload: Record<string, unknown>; created_at: string; read_at: string | null }
 
-const first = (s: unknown) => (typeof s === "string" && s.trim() ? s.trim().split(/\s+/)[0] : "Your child");
+// Samuel's rule: always "Baby <first name>", same as the push.
+const first = (s: unknown) => (typeof s === "string" && s.trim() ? babyFirst(s) : "Your child");
 
 /** Mirrors notify-dispatch render() so the inbox reads like the push. */
 export function renderNote(n: Note): { title: string; body: string; icon: string; color: string; to: string } {
@@ -21,6 +23,9 @@ export function renderNote(n: Note): { title: string; body: string; icon: string
     case "collector_rejected": return { title: "Collector request declined", body: `${p.name} was not approved.${p.note ? ` ${p.note}` : ""}`, icon: "people", color: "#ff9500", to: "/collectors" };
     case "incident": return { title: `${p.form ?? "Report"}: ${c}`, body: "Please read and acknowledge it.", icon: "doc", color: "#ff3b30", to: "/reports" };
     case "health_note": return { title: `${p.kind === "medication" ? "Medication given" : "Health note"} · ${c}`, body: `${t}${p.note ? ` · ${p.note}` : ""}`, icon: p.kind === "medication" ? "pill" : "thermo", color: "#ff2d55", to: "/" };
+    case "milestone": return p.status === "close"
+      ? { title: `${c} is very close to ${p.close_text ?? "a new milestone"}!`, body: "Watch for it at home. Tap to record the date when you see it.", icon: "sparkle", color: "#af52de", to: `/milestones?c=${p.child_id ?? ""}` }
+      : { title: `${p.label ?? "New milestone"}: ${c}`, body: p.where === "home" ? `${p.by ?? "A parent"} saw it at home.` : "Seen at crèche.", icon: "sparkle", color: "#af52de", to: `/milestones?c=${p.child_id ?? ""}` };
     case "announcement": return { title: String(p.title ?? "Announcement"), body: String(p.preview ?? ""), icon: "megaphone", color: "#5856d6", to: `/inbox?a=${p.announcement_id ?? ""}` };
     case "staff_request": return { title: "Staff sign-up waiting", body: `${p.name ?? "Someone"} asked for staff access.`, icon: "people", color: "#5856d6", to: "/staff/admin" };
     case "staff_approved": return { title: "Staff access approved", body: "Open the app to start.", icon: "check", color: "#34c759", to: "/staff" };
