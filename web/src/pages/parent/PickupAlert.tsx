@@ -5,8 +5,9 @@ import { useAuth } from "../../lib/auth";
 import { type Hold, mmss, useHoldLeft } from "../../lib/hold";
 import { time } from "../../lib/format";
 import { Err, Photo } from "../../components/ui";
+import { describe } from "../../lib/features";
 
-interface Live extends Hold { attendance_id: string; collector_id: string }
+interface Live extends Hold { attendance_id: string; collector_id: string; features: string[] | null }
 interface Col { id: string; full_name: string; relationship: string; photo_path: string | null }
 interface Att { id: string; checked_out_at: string | null; release_locked: boolean; children: { full_name: string } | null }
 
@@ -46,7 +47,6 @@ export function PickupAlertCard({ hold, col, att, onChange }: { hold: Live; col:
   const left = useHoldLeft(hold);
   const child = att.children?.full_name.split(" ")[0] ?? "your child";
   const who = col?.full_name ?? "A collector";
-  const noPhoto = !!col && !col.photo_path;
 
   const decide = async (approve: boolean) => {
     if (!approve && !window.confirm(`Stop ${who} collecting ${child}? Pickup will be locked and the CSL alerted.`)) return;
@@ -69,11 +69,12 @@ export function PickupAlertCard({ hold, col, att, onChange }: { hold: Live; col:
           <div className="muted small">{col?.relationship} · verse confirmed {time(hold.confirmed_at)}</div>
         </div>
       </div>
+      {hold.features?.length ? (
+        <div className="alert warn" style={{ margin: 0 }}>Staff describe them as: <b>{describe(hold.features)}</b>. If this doesn't sound like {who.split(" ")[0]}, kindly tap <b>Stop</b>.</div>
+      ) : null}
       {hold.approved_at
         ? <div className="pill ok" style={{ alignSelf: "flex-start" }}>You approved. Staff can release now.</div>
-        : noPhoto
-          ? <p className="small" style={{ margin: 0 }}>There's no photo of {who.split(" ")[0]} on file, so staff <b>can't release {child} until you tap Approve</b>.</p>
-          : <p className="small" style={{ margin: 0 }}>{left > 0 ? <>Staff release {child} in <b>{mmss(left)}</b> unless you stop it.</> : <>Staff can release {child} now. You can still stop it until they do.</>}</p>}
+        : <p className="small" style={{ margin: 0 }}>{left > 0 ? <>Staff release {child} in <b>{mmss(left)}</b> unless you stop it.</> : <>Staff can release {child} now. You can still stop it until they do.</>}</p>}
       <Err msg={err} />
       <div className="row">
         <button className="danger grow" disabled={busy} onClick={() => decide(false)}>Stop</button>

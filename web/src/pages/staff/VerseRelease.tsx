@@ -4,6 +4,7 @@ import { prettyNg } from "../../lib/phone";
 import { dateTime } from "../../lib/format";
 import { type Hold, mmss, useHoldLeft } from "../../lib/hold";
 import type { RosterRow } from "../../lib/types";
+import { FEATURE_GROUPS, MIN_FEATURES } from "../../lib/features";
 import { Err, Loading, Photo } from "../../components/ui";
 
 type Col = RosterRow["collectors"][number];
@@ -19,9 +20,11 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
   const [v, setV] = useState<VerseState | null>(null);
   const [photoOk, setPhotoOk] = useState(false);
   const [idOk, setIdOk] = useState(false);
+  const [feat, setFeat] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const first = child.split(" ")[0];
+  const features = FEATURE_GROUPS.flatMap((g) => feat[g.key] ?? []);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc("pickup_verse", { p_attendance_id: aid, p_collector_id: collector.id });
@@ -29,7 +32,7 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
     setV(data as VerseState);
   }, [aid, collector.id]);
 
-  useEffect(() => { setV(null); setPhotoOk(false); setIdOk(false); setErr(null); load(); }, [load]);
+  useEffect(() => { setV(null); setPhotoOk(false); setIdOk(false); setFeat({}); setErr(null); load(); }, [load]);
 
   // Live parent decision: realtime, with a slow poll as backup.
   const hold = v?.hold ?? null;
@@ -48,7 +51,7 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
   const confirm = async (match: boolean) => {
     if (!match && !window.confirm(`Lock pickup for ${first}? The CSL will be alerted and must release in person.`)) return;
     setBusy(true); setErr(null);
-    const { error } = await supabase.rpc("confirm_verse", { p_attendance_id: aid, p_collector_id: collector.id, p_match: match });
+    const { error } = await supabase.rpc("confirm_verse", { p_attendance_id: aid, p_collector_id: collector.id, p_match: match, p_features: match ? features : null });
     setBusy(false);
     if (error) { setErr(errMsg(error)); return; }
     if (!match) { onLocked(); return; }
@@ -68,7 +71,7 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
 
   const approved = !!hold?.approved_at;
   const noPhoto = !!v.needs_approval;
-  const ready = !!hold && !hold.stopped_at && (approved || (!noPhoto && left === 0));
+  const ready = !!hold && !hold.stopped_at && (approved || left === 0);
   const checksOk = idOk && (noPhoto || photoOk);
 
   return (
@@ -83,11 +86,11 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
             {collector.valid_to && <div className="muted small">Valid until {dateTime(collector.valid_to)}</div>}</div>
         </div>
         {noPhoto
-          ? <div className="alert warn" style={{ margin: 0 }}><b>No photo on file.</b> The parent must tap Approve before you can release.</div>
+          ? <div className="alert warn" style={{ margin: 0 }}><b>No photo on file.</b> After they say the verse, tick what they look like. The parent gets the description.</div>
           : <label className="check"><input type="checkbox" checked={photoOk} onChange={(e) => setPhotoOk(e.target.checked)} />
               <span>Their face matches this photo.</span></label>}
         <label className="check"><input type="checkbox" checked={idOk} onChange={(e) => setIdOk(e.target.checked)} />
-          <span>I checked a photo ID with this name, and they signed the register.</span></label>
+          <span>Name on their photo ID is <b>{collector.full_name}</b>, they named <b>{first}</b> as the child they're collecting without being told, and they signed the register.</span></label>
       </div>
 
       {!hold && (
@@ -96,9 +99,25 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
           <p className="muted small" style={{ margin: 0 }}>Don't read it out or show this screen. Let them say it first.</p>
           <blockquote className="verse"><p>{v.body}</p><cite>{v.ref}</cite></blockquote>
           <p className="muted small" style={{ margin: 0 }}>Small slips in wording are fine. A different verse is not.</p>
+          {noPhoto && (
+            <div className="stack" style={{ gap: 10 }}>
+              <b>Describe them (at least {MIN_FEATURES})</b>
+              {FEATURE_GROUPS.map((g) => (
+                <div key={g.key}><label>{g.label}</label>
+                  <div className="chips">{g.options.map((o) => {
+                    const on = (feat[g.key] ?? []).includes(o);
+                    const multi = g.key === "extra";
+                    return <button key={o} type="button" className={`chip${on ? " on" : ""}`} onClick={() => setFeat((f) => {
+                      const cur = f[g.key] ?? [];
+                      return { ...f, [g.key]: on ? cur.filter((x) => x !== o) : multi ? [...cur, o] : [o] };
+                    })}>{o}</button>;
+                  })}</div></div>
+              ))}
+            </div>
+          )}
           <Err msg={err} />
           <div className="row">
-            <button className="ok grow" disabled={busy} onClick={() => confirm(true)}>Matches</button>
+            <button className="ok grow" disabled={busy || (noPhoto && features.length < MIN_FEATURES)} onClick={() => confirm(true)}>Matches</button>
             <button className="danger grow" disabled={busy} onClick={() => confirm(false)}>Doesn't match</button>
           </div>
         </div>
@@ -109,15 +128,13 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
           <h3>Verse matched. Parent alerted.</h3>
           {approved
             ? <div className="pill ok" style={{ alignSelf: "center" }}>Parent approved</div>
-            : noPhoto
-              ? <p className="muted small" style={{ margin: 0 }}>Pack {first}'s bag. Waiting for the parent to tap Approve. If they don't respond, call the CSL.</p>
             : left > 0
               ? <><div className="code" aria-live="polite">{mmss(left)}</div>
                   <p className="muted small" style={{ margin: 0 }}>Pack {first}'s bag now. Release unlocks when the timer ends, or sooner if the parent approves.</p></>
               : <p className="muted small" style={{ margin: 0 }}>No objection from the parent.</p>}
           <Err msg={err} />
           <button className="ok block" disabled={!ready || !checksOk || busy} onClick={release}>
-            {busy ? "Releasing…" : !ready ? (noPhoto ? "Waiting for parent to approve" : `Waiting for parent · ${mmss(left)}`) : `Release ${first}`}</button>
+            {busy ? "Releasing…" : !ready ? `Waiting for parent · ${mmss(left)}` : `Release ${first}`}</button>
           {ready && !checksOk && <p className="muted small" style={{ margin: 0 }}>Tick the checks above first.</p>}
         </div>
       )}
