@@ -51,6 +51,7 @@ export default function Requests() {
               <h3>{r.full_name}</h3>
               <div className="small">{r.relationship} for <b>{r.families?.name}</b></div>
               <div className="muted small">{r.kind === "one_off" ? "One-time" : "Regular"} · {prettyNg(r.phone)}</div>
+              {!r.photo_path && <div className="pill warn" style={{ marginTop: 4 }}>No photo: parent must approve at pickup</div>}
               <div className="muted small">From {dateTime(r.valid_from)}{r.valid_to ? ` until ${dateTime(r.valid_to)}` : ""}</div>
             </div>
           </div>

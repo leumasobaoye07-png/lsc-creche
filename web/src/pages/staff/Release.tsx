@@ -142,7 +142,7 @@ function Fallback({ row, onDone, onCancel }: { row: RosterRow; onDone: (name: st
   const go = async () => {
     setBusy(true); setErr(null);
     const { error } = await supabase.rpc("fallback_release", {
-      p_attendance_id: row.attendance_id, p_collector_id: cid, p_photo_confirmed: photo && id,
+      p_attendance_id: row.attendance_id, p_collector_id: cid, p_photo_confirmed: (photo || !c?.photo_path) && id,
       p_guardian_called: called, p_reason: reason.trim(),
     });
     setBusy(false);
@@ -158,14 +158,16 @@ function Fallback({ row, onDone, onCancel }: { row: RosterRow; onDone: (name: st
           {row.collectors.map((x) => <option key={x.id} value={x.id}>{x.full_name} — {x.relationship}</option>)}
         </select></div>
       {c && <div className="row"><Photo path={c.photo_path} className="avatar lg" /><b>{c.full_name}</b></div>}
-      <label className="check"><input type="checkbox" checked={photo} onChange={(e) => setPhoto(e.target.checked)} /><span>Face matches the photo.</span></label>
+      {c && !c.photo_path
+        ? <div className="alert warn" style={{ margin: 0 }}>No photo on file. Rely on the ID and the parent's call.</div>
+        : <label className="check"><input type="checkbox" checked={photo} onChange={(e) => setPhoto(e.target.checked)} /><span>Face matches the photo.</span></label>}
       <label className="check"><input type="checkbox" checked={id} onChange={(e) => setId(e.target.checked)} /><span>Government photo ID checked.</span></label>
       <label className="check"><input type="checkbox" checked={called} onChange={(e) => setCalled(e.target.checked)} />
         <span>I called a parent on their registered number and they confirmed this pickup:
           {guardians.map((g) => <span key={g.id}> {g.full_name} <a href={`tel:+${g.phone}`}>{prettyNg(g.phone)}</a>;</span>)}</span></label>
       <div><label>Reason (min 10 characters)</label><textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
       <Err msg={err} />
-      <button className="danger block" disabled={!c || !photo || !id || !called || reason.trim().length < 10 || busy} onClick={go}>
+      <button className="danger block" disabled={!c || (!photo && !!c.photo_path) || !id || !called || reason.trim().length < 10 || busy} onClick={go}>
         {busy ? "Releasing…" : "Release with CSL override"}</button>
       {onCancel && <button className="link" onClick={onCancel}>Cancel</button>}
     </div>

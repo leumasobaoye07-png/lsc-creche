@@ -15,7 +15,7 @@ export interface Attendance {
 }
 export interface CollectorRequest {
   id: string; family_id: string; requested_by: string; kind: "permanent" | "one_off"; full_name: string;
-  phone: string; relationship: string; photo_path: string; valid_from: string; valid_to: string | null;
+  phone: string; relationship: string; photo_path: string | null; valid_from: string; valid_to: string | null;
   reason: string; status: "pending" | "approved" | "rejected" | "expired" | "cancelled";
   decision_note: string | null; decided_at: string | null; created_at: string;
 }
