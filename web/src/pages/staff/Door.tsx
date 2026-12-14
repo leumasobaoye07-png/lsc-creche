@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { baby, babyFirst } from "../../lib/names";
+import { niceName, note } from "../../lib/display";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase, errMsg } from "../../lib/supabase";
 import { greeting } from "../../lib/greeting";
@@ -102,8 +103,9 @@ export default function Door() {
                 <Photo path={r.photo_path} />
                 <div className="grow">
                   <h3 className="ellipsis">{baby(r.child_name)}</h3>
-                  <div className="muted small ellipsis">{age(r.dob)} · {r.family_name}</div>
-                  {r.allergies && <div className="tag-allergy">⚠ {r.allergies}</div>}
+                  <div className="muted small ellipsis">{age(r.dob)} · {niceName(r.family_name)}</div>
+                  {note(r.allergies) && <div className="tag-allergy">⚠ Allergy: {note(r.allergies)}</div>}
+                  {note(r.medical_notes) && <div className="tag-allergy">⚠ Medical: {note(r.medical_notes)}</div>}
                 </div>
                 <div style={{ textAlign: "right" }}>
                   {!r.consent && <span className="pill bad">No consent</span>}

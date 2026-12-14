@@ -97,3 +97,18 @@ describe("milestones", () => {
     expect(bigUnlocked(m({ close_at: "2026-12-05T10:00:00Z" }), now)).toBe(true);
   });
 });
+
+import { note, niceName } from "./display";
+describe("display", () => {
+  it("treats none-like allergy text as no alert", () => {
+    for (const t of ["None", "NONE", " nil ", "N/A", "n/a", "no", "-", "", null]) expect(note(t)).toBeNull();
+    expect(note("Peanuts")).toBe("Peanuts");
+    expect(note("None known, but eczema")).toBe("None known, but eczema");
+  });
+  it("tames all-caps names only", () => {
+    expect(niceName("OBAOYE DARASIMI MENORAH")).toBe("Obaoye Darasimi Menorah");
+    expect(niceName("THE OBAOYEs")).toBe("The Obaoyes");
+    expect(niceName("Darasimi Obaoye")).toBe("Darasimi Obaoye");
+    expect(niceName("Aunty Blessing")).toBe("Aunty Blessing");
+  });
+});

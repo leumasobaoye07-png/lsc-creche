@@ -26,6 +26,10 @@ export interface RosterRow {
   release_locked: boolean;
   collectors: { id: string; full_name: string; kind: Collector["kind"]; relationship: string; phone: string;
                 photo_path: string | null; valid_to: string | null }[];
+  /** Family collectors who can't collect right now (expired/upcoming pass, suspended, awaiting CSL). */
+  unavailable?: { id: string; full_name: string; kind: Collector["kind"]; relationship: string;
+                  reason: "expired" | "not_started" | "suspended" | "pending";
+                  valid_from: string | null; valid_to: string | null }[];
 }
 export const isStaffRole = (r?: Role | null) => !!r && r !== "parent";
 export const isCslRole = (r?: Role | null) => r === "csl" || r === "deputy_csl";

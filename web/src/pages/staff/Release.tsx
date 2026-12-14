@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { baby } from "../../lib/names";
+import { niceName, note } from "../../lib/display";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
@@ -11,7 +12,13 @@ import Scanner from "../../components/Scanner";
 import { decodeQr } from "../../lib/qrpayload";
 import VerseRelease from "./VerseRelease";
 
-const KIND: Record<string, string> = { guardian: "Parent/guardian", permanent: "Regular collector", one_off: "One-time collector" };
+const KIND: Record<string, string> = { guardian: "Parent/guardian", permanent: "Regular collector", one_off: "One-day collector" };
+type Unavail = NonNullable<RosterRow["unavailable"]>[number];
+const why = (u: Unavail) =>
+  u.reason === "pending" ? "awaiting CSL approval"
+  : u.reason === "suspended" ? "suspended"
+  : u.reason === "not_started" ? `from ${dateTime(u.valid_from!)}`
+  : `expired ${dateTime(u.valid_to!)}`;
 
 export default function Release() {
   const { aid } = useParams();
@@ -55,6 +62,7 @@ export default function Release() {
     </div>);
   if (row.checked_out_at) return <div className="card"><h3>{baby(row.child_name)} was already collected at {dateTime(row.checked_out_at)}.</h3><Link to="/staff">Back</Link></div>;
 
+  const others = row.collectors.some((c) => c.kind !== "guardian");
   const nonGuardian = !!collector && collector.kind !== "guardian" && !trusted.has(collector.id);
   const withCode = via === "qr" && /^\d{6}$/.test(code);
   const canRelease = !!collector && !nonGuardian && signed && (collector.kind === "guardian" || face) && !row.release_locked;
@@ -67,7 +75,7 @@ export default function Release() {
       });
       setBusy(false);
       if (error) { setErr(errMsg(error)); load(); return; }
-      setDone(collector!.full_name);
+      setDone(niceName(collector!.full_name));
       return;
     }
     const { data, error } = await supabase.rpc("release_child", {
@@ -76,7 +84,7 @@ export default function Release() {
     setBusy(false);
     if (error) { setErr(errMsg(error)); return; }
     const r = data as { allow: boolean; reason: string };
-    if (r.allow) { setDone(collector!.full_name); return; }
+    if (r.allow) { setDone(niceName(collector!.full_name)); return; }
     setErr(r.reason === "code mismatch" ? "Code did not match. It may have changed: ask them to show the current code, then try again. Every failure is logged; 5 failures locks release." : `Not released: ${r.reason}.`);
     setCode("");
     load();
@@ -87,8 +95,9 @@ export default function Release() {
       <div className="card row">
         <Photo path={row.photo_path} className="avatar lg" />
         <div className="grow"><h2 style={{ margin: 0 }}>{baby(row.child_name)}</h2>
-          <div className="muted">{row.family_name}</div>
-          {row.allergies && <div className="tag-allergy">⚠ {row.allergies}</div>}</div>
+          <div className="muted">{niceName(row.family_name)}</div>
+          {note(row.allergies) && <div className="tag-allergy">⚠ Allergy: {note(row.allergies)}</div>}
+          {note(row.medical_notes) && <div className="tag-allergy">⚠ Medical: {note(row.medical_notes)}</div>}</div>
       </div>
 
       {row.release_locked && <div className="alert bad"><b>Pickup locked.</b> A verse didn't match, the parent tapped Stop, or there were 5 failed codes. Only the CSL or deputy can release, using the fallback below.</div>}
@@ -105,9 +114,20 @@ export default function Release() {
           <div><label>Choose who is collecting</label>
             <select value={collectorId} onChange={(e) => { setCollectorId(e.target.value); setVia("code"); setCode(""); }}>
               <option value="">Select…</option>
-              {[...row.collectors].sort((x, y) => Number(x.kind !== "guardian") - Number(y.kind !== "guardian"))
-                .map((c) => <option key={c.id} value={c.id}>{c.full_name} — {c.relationship} ({KIND[c.kind]})</option>)}
+              <optgroup label="Parents">
+                {row.collectors.filter((c) => c.kind === "guardian")
+                  .map((c) => <option key={c.id} value={c.id}>{niceName(c.full_name)} — {c.relationship}</option>)}
+              </optgroup>
+              <optgroup label="Authorised collectors">
+                {row.collectors.filter((c) => c.kind !== "guardian")
+                  .map((c) => <option key={c.id} value={c.id}>{niceName(c.full_name)} — {c.relationship} ({KIND[c.kind]})</option>)}
+                {!others && <option disabled value="-none">None approved for today</option>}
+              </optgroup>
+              {!!row.unavailable?.length && <optgroup label="Cannot collect now">
+                {row.unavailable.map((u) => <option key={u.id} value={`x-${u.id}`} disabled>{niceName(u.full_name)} — {KIND[u.kind]}, {why(u)}</option>)}
+              </optgroup>}
             </select></div>
+          {!others && <p className="muted small" style={{ margin: 0 }}>Someone else collecting? The parent adds them in the app under Collectors{row.unavailable?.some((u) => u.reason === "pending") ? ", and the CSL approves them in Requests" : ""}. They then appear here.</p>}
           {!scan && <button className="link" onClick={() => setScan(true)}>Parent showing a QR? Scan it (optional)</button>}
           {collectorId && !collector && <div className="alert bad">This person is not an authorised collector for this child. Do not release.</div>}
         </div>
@@ -122,7 +142,7 @@ export default function Release() {
           <h3>2. {collector.kind === "guardian" ? "Check the parent" : "Regular collector: register only"}</h3>
           <div className="row">
             <Photo path={collector.photo_path} className="avatar lg" />
-            <div className="grow"><b>{collector.full_name}</b>
+            <div className="grow"><b>{niceName(collector.full_name)}</b>
               <div className="muted small">{collector.relationship} · {KIND[collector.kind]}{collector.kind !== "guardian" ? " · verified before" : ""}</div>
               <div className="muted small">{prettyNg(collector.phone)}</div>
               {collector.valid_to && <div className="muted small">Valid until {dateTime(collector.valid_to)}</div>}</div>
@@ -134,7 +154,7 @@ export default function Release() {
             <span>They signed the register.</span></label>
           <Err msg={err} />
           <button className="ok block" disabled={!canRelease || busy} onClick={release}>
-            {busy ? "Releasing…" : `Released to ${collector.full_name.split(" ")[0]}`}</button>
+            {busy ? "Releasing…" : `Released to ${niceName(collector.full_name).split(" ")[0]}`}</button>
           <p className="muted small center" style={{ margin: 0 }}>Every parent gets an alert straight away.</p>
         </div>
       )}
@@ -167,7 +187,7 @@ function Fallback({ row, onDone, onCancel }: { row: RosterRow; onDone: (name: st
       p_guardian_called: called, p_reason: reason.trim(),
     });
     setBusy(false);
-    if (error) setErr(errMsg(error)); else onDone(c!.full_name);
+    if (error) setErr(errMsg(error)); else onDone(niceName(c!.full_name));
   };
 
   return (
@@ -176,16 +196,16 @@ function Fallback({ row, onDone, onCancel }: { row: RosterRow; onDone: (name: st
       <div><label>Collector</label>
         <select value={cid} onChange={(e) => setCid(e.target.value)}>
           <option value="">Select…</option>
-          {row.collectors.map((x) => <option key={x.id} value={x.id}>{x.full_name} — {x.relationship}</option>)}
+          {row.collectors.map((x) => <option key={x.id} value={x.id}>{niceName(x.full_name)} — {x.relationship} ({KIND[x.kind]})</option>)}
         </select></div>
-      {c && <div className="row"><Photo path={c.photo_path} className="avatar lg" /><b>{c.full_name}</b></div>}
+      {c && <div className="row"><Photo path={c.photo_path} className="avatar lg" /><b>{niceName(c.full_name)}</b></div>}
       {c && !c.photo_path
         ? <div className="alert warn" style={{ margin: 0 }}>No photo on file. Rely on the ID and the parent's call.</div>
         : <label className="check"><input type="checkbox" checked={photo} onChange={(e) => setPhoto(e.target.checked)} /><span>Face matches the photo.</span></label>}
       <label className="check"><input type="checkbox" checked={id} onChange={(e) => setId(e.target.checked)} /><span>Government photo ID checked.</span></label>
       <label className="check"><input type="checkbox" checked={called} onChange={(e) => setCalled(e.target.checked)} />
         <span>I called a parent on their registered number and they confirmed this pickup:
-          {guardians.map((g) => <span key={g.id}> {g.full_name} <a href={`tel:+${g.phone}`}>{prettyNg(g.phone)}</a>;</span>)}</span></label>
+          {guardians.map((g) => <span key={g.id}> {niceName(g.full_name)} <a href={`tel:+${g.phone}`}>{prettyNg(g.phone)}</a>;</span>)}</span></label>
       <div><label>Reason (min 10 characters)</label><textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
       <Err msg={err} />
       <button className="danger block" disabled={!c || (!photo && !!c.photo_path) || !id || !called || reason.trim().length < 10 || busy} onClick={go}>

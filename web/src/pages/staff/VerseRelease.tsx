@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { niceName } from "../../lib/display";
 import { supabase, errMsg } from "../../lib/supabase";
 import { prettyNg } from "../../lib/phone";
 import { dateTime } from "../../lib/format";
@@ -23,7 +24,7 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
   const [feat, setFeat] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const first = child.split(" ")[0];
+  const first = niceName(child).split(" ")[0];
   const features = FEATURE_GROUPS.flatMap((g) => feat[g.key] ?? []);
 
   const load = useCallback(async () => {
@@ -63,7 +64,7 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
     const { error } = await supabase.rpc("release_by_verse", { p_attendance_id: aid, p_photo_confirmed: photoOk, p_id_checked: idOk });
     setBusy(false);
     if (error) { setErr(errMsg(error)); load(); return; }
-    onDone(collector.full_name);
+    onDone(niceName(collector.full_name));
   };
 
   if (!v) return <div className="card"><Err msg={err} />{!err && <Loading />}</div>;
@@ -80,7 +81,7 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
         <h3>2. Check the person</h3>
         <div className="row">
           <Photo path={collector.photo_path} className="avatar lg" />
-          <div className="grow"><b>{collector.full_name}</b>
+          <div className="grow"><b>{niceName(collector.full_name)}</b>
             <div className="muted small">{collector.relationship} · {collector.kind === "one_off" ? "One-time collector" : "Regular collector"}</div>
             <div className="muted small">{prettyNg(collector.phone)}</div>
             {collector.valid_to && <div className="muted small">Valid until {dateTime(collector.valid_to)}</div>}</div>
@@ -90,7 +91,7 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
           : <label className="check"><input type="checkbox" checked={photoOk} onChange={(e) => setPhotoOk(e.target.checked)} />
               <span>Their face matches this photo.</span></label>}
         <label className="check"><input type="checkbox" checked={idOk} onChange={(e) => setIdOk(e.target.checked)} />
-          <span>They gave their name as <b>{collector.full_name}</b>, named <b>{first}</b> as the child they're collecting without being told, and signed the register.</span></label>
+          <span>They gave their name as <b>{niceName(collector.full_name)}</b>, named <b>{first}</b> as the child they're collecting without being told, and signed the register.</span></label>
       </div>
 
       {!hold && (
