@@ -63,7 +63,7 @@ export default function SigninCode() {
               ? <>Existing account: <b>{res.existing_name}</b>{res.existing_role && res.existing_role !== "parent" ? ` (${res.existing_role.replace("_", " ")})` : ""}. Check this is the person in front of you.</>
               : <>New number. They'll set up their family after signing in.</>}
           </div>
-          {left > 0 && wa && <a className="btn block" href={wa} target="_blank" rel="noreferrer" style={{ background: "#25d366", textDecoration: "none" }}>Send by WhatsApp</a>}
+          {left > 0 && wa && <a className="btn block whatsapp" href={wa} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>Send by WhatsApp</a>}
           <button className="block secondary" onClick={() => { setRes(null); setRaw(""); }}>Issue another code</button>
           <p className="muted small center">Issuing a new code cancels the previous one. 5 wrong tries cancels it too.</p>
         </div>

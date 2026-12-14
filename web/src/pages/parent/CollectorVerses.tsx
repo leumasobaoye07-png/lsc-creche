@@ -25,7 +25,7 @@ export default function CollectorVerses({ child, title = "Today's collector vers
           <div className="row" style={{ alignItems: "center" }}>
             <div className="grow"><b>{r.full_name}</b><div className="muted small">{r.relationship} · {prettyNg(r.phone)}</div>
               {new Date(r.valid_from).getTime() > Date.now() && <div className="muted small">Can collect from {time(r.valid_from)}</div>}</div>
-            {!r.trusted && <a className="btn" style={{ background: "#25d366", padding: "10px 14px", fontSize: 15, textDecoration: "none" }}
+            {!r.trusted && <a className="btn whatsapp" style={{ padding: "10px 14px", fontSize: 15, textDecoration: "none" }}
               href={`https://wa.me/${r.phone}?text=${encodeURIComponent(verseMessage(r, child))}`} target="_blank" rel="noreferrer">Send</a>}
           </div>
           {r.trusted
