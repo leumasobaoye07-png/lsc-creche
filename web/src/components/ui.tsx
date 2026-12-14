@@ -41,14 +41,25 @@ export function Err({ msg }: { msg: string | null }) {
   return msg ? <div className="alert bad" role="alert">{msg}</div> : null;
 }
 
-export function Loading() { return <div className="spinner" role="status" aria-label="Loading" />; }
+/** Skeleton shaped like a typical screen: title + cards. Never a blank screen or a lone spinner. */
+export function Loading() {
+  return <div className="skel" role="status" aria-label="Loading"><i className="t" /><i className="c" /><i className="c s" /><i className="c s" /></div>;
+}
 
 export function Empty({ icon, title, text, children }: { icon: string; title: string; text?: string; children?: ReactNode }) {
+  // One sentence on what appears here + the action that creates it (children).
   return <div className="empty"><Icon name={icon} /><h3>{title}</h3>{text && <p className="muted">{text}</p>}{children}</div>;
 }
 
+/** iOS system tints are too light for white glyphs (≈2:1). Map them to deeper Adullam fills (≥3:1). */
+const TILE: Record<string, string> = {
+  "#007aff": "#0071e3", "#34c759": "#248a3d", "#ff9500": "#c25700", "#ff3b30": "#d70015",
+  "#5856d6": "#4b49c9", "#8e8e93": "#6e6e73", "#af52de": "#8e3fb5", "#c7c7cc": "#8e8e93",
+};
+export const tileColor = (c: string) => TILE[c.toLowerCase()] ?? c;
+
 export function KindTile({ color, icon, lg }: { color: string; icon: string; lg?: boolean }) {
-  return <span className={`icon-tile${lg ? " lg" : ""}`} style={{ background: color }}><Icon name={icon} strokeWidth={2.2} /></span>;
+  return <span className={`icon-tile${lg ? " lg" : ""}`} style={{ background: tileColor(color) }} aria-hidden="true"><Icon name={icon} strokeWidth={2.2} /></span>;
 }
 
 export function Sheet({ title, onClose, action, children }: { title: string; onClose: () => void; action?: ReactNode; children: ReactNode }) {

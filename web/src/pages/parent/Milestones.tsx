@@ -66,7 +66,7 @@ export default function Milestones() {
       {close.map((m) => {
         const c = cat.find((x) => x.code === m.code);
         return (
-          <div key={m.id} className="card" style={{ borderLeft: `4px solid ${MS_COLOR}` }}>
+          <div key={m.id} className="card">
             <div className="row" style={{ alignItems: "flex-start" }}>
               <KindTile color={MS_COLOR} icon="sparkle" lg />
               <div className="grow">
