@@ -1,10 +1,11 @@
 import type { Role } from "./types";
+import { niceName } from "./display";
 
 const HONORIFIC = /^(aunty|auntie|uncle|mr|mrs|ms|miss|dr|pastor|pst|deaconess|deacon|mummy|daddy|sis|bro|brother|sister)\.?$/i;
 
 /** "Aunty Blessing Okoro" → "Aunty Blessing"; "Samuel Obaoye" → "Samuel". */
 export function shortName(full?: string | null): string {
-  const w = (full ?? "").trim().split(/\s+/).filter(Boolean);
+  const w = niceName(full).split(/\s+/).filter(Boolean);
   if (!w.length) return "";
   return HONORIFIC.test(w[0]) && w[1] ? `${w[0]} ${w[1]}` : w[0];
 }
@@ -32,7 +33,7 @@ export function greeting(o: { role?: Role | null; fullName?: string | null; rela
     case "staff": return name ? `${hi}, ${name}` : hi;
     default: {
       const title = PARENT_TITLE[(o.relationship ?? "").trim().toLowerCase()];
-      const child = (o.childName ?? "").trim().replace(/^baby\s+/i, "");
+      const child = niceName(o.childName).replace(/^baby\s+/i, "");
       if (title && child) return `${hi}, ${title} ${child}`;
       return name ? `${hi}, ${name}` : hi;
     }

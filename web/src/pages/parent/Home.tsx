@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { baby, babyFirst } from "../../lib/names";
+import { note } from "../../lib/display";
 import { Link } from "react-router-dom";
 import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
@@ -117,7 +118,7 @@ export default function Home() {
             <Photo path={child.photo_path} className="avatar xl" />
             <div className="grow">
               <h3 style={{ fontSize: 20 }}>{baby(child.full_name)}</h3>
-              <div className="muted small">{age(child.dob)}{child.allergies ? <> · <span className="tag-allergy">{child.allergies}</span></> : null}</div>
+              <div className="muted small">{age(child.dob)}{note(child.allergies) ? <> · <span className="tag-allergy">{note(child.allergies)}</span></> : null}</div>
               <div style={{ marginTop: 6 }}>
                 {inNow ? <span className={`pill ${a!.release_locked ? "bad" : "ok"}`}>{a!.release_locked ? "Pickup locked" : `In crèche since ${time(a!.checked_in_at)}`}</span>
                   : a?.checked_out_at ? <span className="pill info">Collected {time(a.checked_out_at)}</span>

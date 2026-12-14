@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { baby } from "../../lib/names";
+import { note } from "../../lib/display";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
 import { clearPin } from "../../lib/pin";
@@ -63,7 +64,7 @@ export default function Me() {
       <p className="section-h">Children</p>
       <div className="group">
         {kids.map((k) => (
-          <div key={k.id} className="cell"><Photo path={k.photo_path} className="avatar sm" /><div className="main"><div>{baby(k.full_name)}</div><div className="sub">{age(k.dob)}{k.allergies ? ` · Allergy: ${k.allergies}` : ""}</div></div></div>
+          <div key={k.id} className="cell"><Photo path={k.photo_path} className="avatar sm" /><div className="main"><div>{baby(k.full_name)}</div><div className="sub">{age(k.dob)}{note(k.allergies) ? ` · Allergy: ${note(k.allergies)}` : ""}</div></div></div>
         ))}
         <Link to="/children/new" className="cell link"><span className="main" style={{ color: "var(--accent)" }}>Add a child</span><Icon name="plus" className="chev" /></Link>
       </div>
