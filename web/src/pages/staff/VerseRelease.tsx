@@ -82,7 +82,7 @@ export default function VerseRelease({ aid, collector, child, onDone, onLocked }
         <div className="row">
           <Photo path={collector.photo_path} className="avatar lg" />
           <div className="grow"><b>{niceName(collector.full_name)}</b>
-            <div className="muted small">{collector.relationship} · {collector.kind === "one_off" ? "One-time collector" : "Regular collector"}</div>
+            <div className="muted small">{collector.relationship} · {collector.kind === "one_off" ? "One-day pickup person" : "Regular pickup person"}</div>
             <div className="muted small">{prettyNg(collector.phone)}</div>
             {collector.valid_to && <div className="muted small">Valid until {dateTime(collector.valid_to)}</div>}</div>
         </div>

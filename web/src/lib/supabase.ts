@@ -11,5 +11,8 @@ export const supabase = createClient(url, key, {
 /** Turn a Postgres/RPC error into a message a parent or staff member can read. */
 export function errMsg(e: unknown): string {
   const m = (e as { message?: string })?.message ?? String(e);
-  return m.replace(/^.*?ERROR:\s*/i, "");
+  // Server messages still say "collector"; people see "pickup person".
+  return m.replace(/^.*?ERROR:\s*/i, "")
+    .replace(/\bcollectors\b/g, "pickup people").replace(/\bCollectors\b/g, "Pickup people")
+    .replace(/\bcollector\b/g, "pickup person").replace(/\bCollector\b/g, "Pickup person");
 }

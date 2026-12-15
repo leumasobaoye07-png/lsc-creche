@@ -136,7 +136,7 @@ export default function Home() {
               </div>)}
           {a?.checked_out_at && (
             <p className="muted small" style={{ margin: "12px 0 0" }}>
-              Collected by <b>{cols[a.released_to_collector_id ?? ""]?.full_name ?? "an authorised collector"}</b>{a.release_method === "fallback" ? " (CSL-verified)" : a.release_method === "verse" ? " (verse confirmed)" : a.release_method === "register" ? " (signed register)" : ""}.
+              Collected by <b>{cols[a.released_to_collector_id ?? ""]?.full_name ?? "an authorised pickup person"}</b>{a.release_method === "fallback" ? " (CSL-verified)" : a.release_method === "verse" ? " (verse confirmed)" : a.release_method === "register" ? " (signed register)" : ""}.
             </p>
           )}
         </div>

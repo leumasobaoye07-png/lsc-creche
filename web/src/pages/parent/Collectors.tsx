@@ -5,7 +5,7 @@ import { uploadPhoto } from "../../lib/photos";
 import { normalizeNg, prettyNg } from "../../lib/phone";
 import { dateTime, lagosToday } from "../../lib/format";
 import type { Collector, CollectorRequest } from "../../lib/types";
-import { Err, Loading, Photo, PhotoInput, Seg } from "../../components/ui";
+import { Err, LinkCell, Loading, Photo, PhotoInput, Seg } from "../../components/ui";
 import CollectorVerses from "./CollectorVerses";
 
 const KIND: Record<string, string> = { guardian: "Parent/guardian", permanent: "Regular", one_off: "One-time" };
@@ -49,7 +49,7 @@ export default function Collectors() {
 
   return (
     <div>
-      <h1 className="large">Collectors</h1>
+      <h1 className="large">Pickup people</h1>
       <p className="subtitle">The crèche never releases your child to anyone not on this list. New people need CSL approval.</p>
       <Err msg={err} />
       {live.map((c) => (
@@ -64,8 +64,12 @@ export default function Collectors() {
       ))}
       <CollectorVerses />
       <PickupRules />
-      {!show ? <button className="block" onClick={() => setShow(true)}>+ Request a new collector</button>
+      {!show ? <button className="block" onClick={() => setShow(true)}>+ Request a new pickup person</button>
         : <NewRequest familyId={familyId!} uid={session!.user.id} onDone={() => { setShow(false); load(); }} onCancel={() => setShow(false)} />}
+
+      <div className="group" style={{ marginTop: 20 }}>
+        <LinkCell to="/pickup-people/records" icon="list" color="#007aff" title="Pickup records" sub="Everyone who has picked up, with photos" />
+      </div>
 
       {reqs.length > 0 && <h2>Requests</h2>}
       {reqs.map((r) => (
@@ -118,7 +122,7 @@ function NewRequest({ familyId, uid, onDone, onCancel }: { familyId: string; uid
 
   return (
     <div className="card stack">
-      <h3>New collector request</h3>
+      <h3>New pickup person request</h3>
       <div><label>Type</label>
         <Seg value={f.kind} onChange={(v) => setF({ ...f, kind: v })} options={[{ v: "one_off", l: "One day" }, { v: "permanent", l: "Regular" }]} /></div>
       <div><label>Full name *</label><input value={f.full_name} onChange={set("full_name")} /></div>
@@ -150,11 +154,11 @@ export function PickupRules() {
       <h3 style={{ margin: 0 }}>How pickup works</h3>
       <ul className="small" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.5 }}>
         <li><b>You (parent):</b> sign the register. Staff release and you get an alert.</li>
-        <li><b>Regular collector with a photo:</b> says their code on the first pickup only. After that they just sign the register and staff check their face.</li>
-        <li><b>Regular collector without a photo:</b> needs a new code every day. It appears here each day automatically; send it to them by WhatsApp.</li>
-        <li><b>One-day collector:</b> one code for that day only.</li>
+        <li><b>Regular pickup person with a photo:</b> says their code on the first pickup only. After that they just sign the register and staff check their face.</li>
+        <li><b>Regular pickup person without a photo:</b> needs a new code every day. It appears here each day automatically; send it to them by WhatsApp.</li>
+        <li><b>One-day pickup person:</b> one code for that day only.</li>
       </ul>
-      <p className="muted small" style={{ margin: 0 }}>Collectors sign the register and say the code (e.g. Psalm 34:14). You get an alert with a Stop button.</p>
+      <p className="muted small" style={{ margin: 0 }}>Pickup people sign the register and say the code (e.g. Psalm 34:14). You get an alert with a Stop button.</p>
     </div>
   );
 }

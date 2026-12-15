@@ -47,7 +47,7 @@ export function PickupAlertCard({ hold, col, att, onChange }: { hold: Live; col:
   const [err, setErr] = useState<string | null>(null);
   const left = useHoldLeft(hold);
   const child = att.children?.full_name ? babyFirst(att.children.full_name) : "your child";
-  const who = col?.full_name ?? "A collector";
+  const who = col?.full_name ?? "A pickup person";
 
   const decide = async (approve: boolean) => {
     if (!approve && !window.confirm(`Stop ${who} collecting ${child}? Pickup will be locked and the CSL alerted.`)) return;

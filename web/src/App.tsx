@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useOutletContext } from
 import { AuthProvider, useAuth } from "./lib/auth";
 import { supabase } from "./lib/supabase";
 import { VIEW_KEY, switchView } from "./lib/view";
+import { clearStaffEntry, isStaffEntry } from "./lib/entry";
 import { useUnread } from "./lib/inbox";
 import { useMessageUnread } from "./lib/messages";
 import { isCslRole, isStaffRole } from "./lib/types";
@@ -33,8 +34,8 @@ const Incident = lazy(() => import("./pages/staff/Incident"));
 const Announcements = lazy(() => import("./pages/staff/Announcements"));
 const More = lazy(() => import("./pages/staff/More"));
 const SigninCode = lazy(() => import("./pages/staff/SigninCode"));
+const PickupRecords = lazy(() => import("./components/PickupRecords"));
 
-const STAFF_PENDING = (uid: string) => `lsc.staffPending.${uid}`;
 
 
 function ParentLayout() {
@@ -48,7 +49,7 @@ function ParentLayout() {
         { to: "/", label: "Today", icon: "home", end: true },
         { to: "/messages", label: "Messages", icon: "chat", badge: msgs },
         { to: "/inbox", label: "Inbox", icon: "bell", badge: unread },
-        { to: "/collectors", label: "Collectors", icon: "people" },
+        { to: "/pickup-people", label: "Pickup", icon: "people" },
         { to: "/me", label: "Account", icon: "person" },
       ]} />
     </>
@@ -86,7 +87,7 @@ function StaffLayout() {
 }
 
 function StaffPending() {
-  const { session, refresh } = useAuth();
+  const { refresh } = useAuth();
   useEffect(() => { const t = setInterval(refresh, 15_000); return () => clearInterval(t); }, [refresh]);
   return (
     <>
@@ -95,7 +96,7 @@ function StaffPending() {
         <div className="empty">
           <h1 className="large">Almost there</h1>
           <p className="muted">Your request has gone to the admin and the CSL. This screen updates by itself once you're approved.</p>
-          <button className="link" onClick={async () => { await supabase.rpc("cancel_staff_request"); localStorage.removeItem(STAFF_PENDING(session!.user.id)); location.reload(); }}>I'm actually a parent</button>
+          <button className="link" onClick={async () => { await supabase.rpc("cancel_staff_request"); clearStaffEntry(); location.href = "/"; }}>Cancel my request</button>
         </div>
       </div>
     </>
@@ -114,14 +115,13 @@ function StaffThread() {
 
 function Gate() {
   const { session, profile, familyId, loading } = useAuth();
-  const [, setTick] = useState(0);
+  const staffLink = isStaffEntry();
   if (loading) return <Loading />;
-  if (!session) return <Login />;
+  if (!session) return <Login staff={staffLink} />;
   if (profile && !profile.active) return <><Nav right={<SignOut />} /><div className="app"><div className="alert bad" style={{ marginTop: 20 }}>This account is disabled. Contact the crèche.</div></div></>;
 
   const parentView = isStaffRole(profile?.role) && localStorage.getItem(VIEW_KEY(session.user.id)) === "parent";
   if (isStaffRole(profile?.role) && !parentView) {
-    localStorage.removeItem(STAFF_PENDING(session.user.id));
     const csl = isCslRole(profile?.role), admin = profile?.role === "admin";
     return (
       <Routes>
@@ -137,6 +137,7 @@ function Gate() {
           {(csl || admin) && <Route path="messages" element={<StaffMessages />} />}
           {(csl || admin) && <Route path="messages/:fid" element={<StaffThread />} />}
           {(csl || admin) && <Route path="signin-code" element={<SigninCode />} />}
+          {(csl || admin) && <Route path="pickup-records" element={<PickupRecords scope="all" />} />}
           {admin && <Route path="admin" element={<Admin />} />}
         </Route>
         <Route path="*" element={<Navigate to="/staff" replace />} />
@@ -144,10 +145,18 @@ function Gate() {
     );
   }
 
+  // The link decides: a parent-role account that opened a /staff link asks for staff access (or waits for it).
+  // The remembered staff link only counts for people with no family yet; parents need the real /staff link.
+  const onStaffPath = location.pathname.startsWith("/staff");
+  if (staffLink && !parentView && (!familyId || onStaffPath)) {
+    if (profile?.staff_requested_at) return <StaffPending />;
+    const toParent = { label: familyId ? "Back to the parent app" : "I'm a parent. Register my family instead", go: () => { clearStaffEntry(); location.href = "/"; } };
+    return <Onboard mode="staff" other={toParent} />;
+  }
+
   if (!familyId) {
-    if (parentView) return <Onboard onStaff={() => switchView(session.user.id, "staff")} />;
-    if (profile && (profile.staff_requested_at || localStorage.getItem(STAFF_PENDING(session.user.id)))) return <StaffPending />;
-    return <Onboard onStaff={() => { localStorage.setItem(STAFF_PENDING(session.user.id), "1"); setTick((n) => n + 1); }} />;
+    if (parentView) return <Onboard mode="parent" other={{ label: "Back to the staff app", go: () => switchView(session.user.id, "staff") }} />;
+    return <Onboard mode="parent" />;
   }
 
   return (
@@ -157,7 +166,9 @@ function Gate() {
         <Route path="children/new" element={<AddChild />} />
         <Route path="pickup/:aid" element={<PinGate><Pickup /></PinGate>} />
         <Route path="pickup-alert/:aid" element={<PickupAlert />} />
-        <Route path="collectors" element={<Collectors />} />
+        <Route path="pickup-people" element={<Collectors />} />
+        <Route path="pickup-people/records" element={<PickupRecords scope="family" />} />
+        <Route path="collectors" element={<Navigate to="/pickup-people" replace />} />
         <Route path="inbox" element={<ParentInbox />} />
         <Route path="messages" element={<ParentMessages />} />
         <Route path="reports" element={<Incidents />} />

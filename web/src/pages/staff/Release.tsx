@@ -12,7 +12,7 @@ import Scanner from "../../components/Scanner";
 import { decodeQr } from "../../lib/qrpayload";
 import VerseRelease from "./VerseRelease";
 
-const KIND: Record<string, string> = { guardian: "Parent/guardian", permanent: "Regular collector", one_off: "One-day collector" };
+const KIND: Record<string, string> = { guardian: "Parent/guardian", permanent: "Regular pickup person", one_off: "One-day pickup person" };
 type Unavail = NonNullable<RosterRow["unavailable"]>[number];
 const why = (u: Unavail) =>
   u.reason === "pending" ? "awaiting CSL approval"
@@ -118,7 +118,7 @@ export default function Release() {
                 {row.collectors.filter((c) => c.kind === "guardian")
                   .map((c) => <option key={c.id} value={c.id}>{niceName(c.full_name)} — {c.relationship}</option>)}
               </optgroup>
-              <optgroup label="Authorised collectors">
+              <optgroup label="Authorised pickup people">
                 {row.collectors.filter((c) => c.kind !== "guardian")
                   .map((c) => <option key={c.id} value={c.id}>{niceName(c.full_name)} — {c.relationship} ({KIND[c.kind]})</option>)}
                 {!others && <option disabled value="-none">None approved for today</option>}
@@ -127,9 +127,9 @@ export default function Release() {
                 {row.unavailable.map((u) => <option key={u.id} value={`x-${u.id}`} disabled>{niceName(u.full_name)} — {KIND[u.kind]}, {why(u)}</option>)}
               </optgroup>}
             </select></div>
-          {!others && <p className="muted small" style={{ margin: 0 }}>Someone else collecting? The parent adds them in the app under Collectors{row.unavailable?.some((u) => u.reason === "pending") ? ", and the CSL approves them in Requests" : ""}. They then appear here.</p>}
+          {!others && <p className="muted small" style={{ margin: 0 }}>Someone else collecting? The parent adds them in the app under Pickup people{row.unavailable?.some((u) => u.reason === "pending") ? ", and the CSL approves them in Requests" : ""}. They then appear here.</p>}
           {!scan && <button className="link" onClick={() => setScan(true)}>Parent showing a QR? Scan it (optional)</button>}
-          {collectorId && !collector && <div className="alert bad">This person is not an authorised collector for this child. Do not release.</div>}
+          {collectorId && !collector && <div className="alert bad">This person is not an authorised pickup person for this child. Do not release.</div>}
         </div>
       )}
 
@@ -139,7 +139,7 @@ export default function Release() {
 
       {collector && !nonGuardian && !row.release_locked && !fallback && (
         <div className="card stack">
-          <h3>2. {collector.kind === "guardian" ? "Check the parent" : "Regular collector: register only"}</h3>
+          <h3>2. {collector.kind === "guardian" ? "Check the parent" : "Regular pickup person: register only"}</h3>
           <div className="row">
             <Photo path={collector.photo_path} className="avatar lg" />
             <div className="grow"><b>{niceName(collector.full_name)}</b>
@@ -193,7 +193,7 @@ function Fallback({ row, onDone, onCancel }: { row: RosterRow; onDone: (name: st
   return (
     <div className="card stack" style={{ borderColor: "var(--bad)" }}>
       <h3>CSL fallback release</h3>
-      <div><label>Collector</label>
+      <div><label>Pickup person</label>
         <select value={cid} onChange={(e) => setCid(e.target.value)}>
           <option value="">Select…</option>
           {row.collectors.map((x) => <option key={x.id} value={x.id}>{niceName(x.full_name)} — {x.relationship} ({KIND[x.kind]})</option>)}
