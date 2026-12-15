@@ -77,12 +77,12 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
     case "check_in":
       return {
         title: `${child} checked in`,
-        body: `Checked in at ${t}. Someone else collecting today? Their code is in Collectors.`,
+        body: `Checked in at ${t}. Someone else collecting today? Their code is in Pickup people.`,
         sms: `${b}: ${child} checked in at ${t}. Someone else collecting? Their code is in the app.`,
-        url: `/collectors`,
+        url: `/pickup-people`,
       };
     case "check_out": {
-      const who = String(p.collector ?? "an authorised collector");
+      const who = String(p.collector ?? "an authorised pickup person");
       const fb = p.fallback ? " (CSL-verified release)" : "";
       return {
         title: `${child} has been collected`,
@@ -92,7 +92,7 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
       };
     }
     case "release_locked": {
-      const why = p.reason === "verse" ? `${String(p.collector ?? "A collector")}'s verse did not match` : "5 failed pickup attempts";
+      const why = p.reason === "verse" ? `${String(p.collector ?? "A pickup person")}'s verse did not match` : "5 failed pickup attempts";
       return {
         title: `Pickup locked for ${child}`,
         body: `${why}. Release is locked. The CSL will call you.`,
@@ -102,7 +102,7 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
       };
     }
     case "collector_arrived": {
-      const who = String(p.collector ?? "A collector");
+      const who = String(p.collector ?? "A pickup person");
       return {
         title: `${who} is collecting ${child}`,
         body: Array.isArray(p.features) && p.features.length
@@ -114,7 +114,7 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
       };
     }
     case "pickup_alert": {
-      const who = String(p.collector ?? "a collector");
+      const who = String(p.collector ?? "a pickup person");
       const why = p.reason === "stopped" ? `${String(p.by ?? "The parent")} tapped Stop on ${who}` : `${who}'s verse did not match`;
       return {
         title: `Pickup locked: ${child}`,
@@ -136,17 +136,17 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
     }
     case "collector_approved":
       return {
-        title: "Collector approved",
-        body: `${p.name} is approved (${p.kind === "one_off" ? "one-off" : "permanent"}). Send them their verse from Collectors.`,
+        title: "Pickup person approved",
+        body: `${p.name} is approved (${p.kind === "one_off" ? "one-off" : "permanent"}). Send them their verse from Pickup people.`,
         sms: `${b}: ${p.name} is approved to collect (${p.kind === "one_off" ? "one-off" : "permanent"}). Not you? Call CSL: ${ctx.cslPhone}`,
-        url: "/collectors",
+        url: "/pickup-people",
       };
     case "collector_rejected":
       return {
-        title: "Collector request declined",
+        title: "Pickup person request declined",
         body: `${p.name} was not approved.${p.note ? " " + p.note : ""}`,
         sms: `${b}: Your request for ${p.name} to collect was declined. Open the app for details.`,
-        url: "/collectors",
+        url: "/pickup-people",
       };
     case "incident": {
       const form = String(p.form ?? "Report");

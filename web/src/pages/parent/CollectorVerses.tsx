@@ -7,7 +7,7 @@ import { time } from "../../lib/format";
 interface Row { collector_id: string; full_name: string; phone: string; relationship: string; kind: string; valid_from: string; valid_to: string | null; ref: string; body: string; trusted?: boolean }
 
 /** Today's verse for each approved collector. Picked by the app at random; the parent forwards it. */
-export default function CollectorVerses({ child, title = "Today's collector verses" }: { child?: string; title?: string }) {
+export default function CollectorVerses({ child, title = "Today's pickup person verses" }: { child?: string; title?: string }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   useEffect(() => {
     Promise.all([supabase.rpc("my_collector_verses"), supabase.rpc("my_trusted_collectors")]).then(([v, t]) => {

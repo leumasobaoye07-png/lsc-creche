@@ -247,3 +247,10 @@ video.scan { width: 100%; border-radius: var(--r); background: #000; max-height:
 .tile-blue { background: #0071e3; } .tile-green { background: #248a3d; } .tile-orange { background: #c25700; }
 .tile-red { background: #d70015; } .tile-indigo { background: #4b49c9; } .tile-gray { background: #6e6e73; } .tile-muted { background: #8e8e93; }
 .btn.whatsapp { background: #128c7e; color: #fff; }
+
+/* Pickup records: photo strip + full-screen viewer */
+.photo-strip { display: flex; gap: 12px; overflow-x: auto; padding: 8px 0 4px; }
+.photo-strip button { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 0; color: inherit; }
+.photo-view { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.92); display: grid; place-items: center; padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom); }
+.photo-view img { max-width: 100%; max-height: 86dvh; object-fit: contain; border-radius: 12px; }
+.photo-view .close { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 18px; color: #fff; font-weight: 600; font-size: 17px; }

@@ -5,7 +5,7 @@ import { isTestNumber, signInWithCslCode } from "../lib/codeSignin";
 import { Err } from "../components/ui";
 import { needsInstallForPush } from "../lib/push";
 
-export default function Login() {
+export default function Login({ staff = false }: { staff?: boolean }) {
   const [raw, setRaw] = useState("");
   const [phone, setPhone] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -44,7 +44,7 @@ export default function Login() {
       <div className="hero">
         <img src="/icon-192.png" width={88} height={88} alt="" style={{ borderRadius: 20 }} />
         <h1 className="large" style={{ margin: 0 }}>LSC Abuja Crèche</h1>
-        <p className="subtitle" style={{ marginTop: 6 }}>Safe check-in and pickup.<br />Excellence in care.</p>
+        <p className="subtitle" style={{ marginTop: 6 }}>{staff ? <>Staff sign-in</> : <>Safe check-in and pickup.<br />Excellence in care.</>}</p>
       </div>
       {needsInstallForPush() && (
         <div className="alert warn" style={{ marginBottom: 16 }}>

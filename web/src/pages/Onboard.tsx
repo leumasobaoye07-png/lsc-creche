@@ -2,14 +2,13 @@ import { useState } from "react";
 import { supabase, errMsg } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { uploadPhoto } from "../lib/photos";
-import { Chips, Err, KindTile, Nav, PhotoInput, SignOut } from "../components/ui";
-import Icon from "../components/Icon";
+import { Chips, Err, Nav, PhotoInput, SignOut } from "../components/ui";
 
 const RELS = ["Mother", "Father", "Guardian", "Grandparent", "Other"];
 
-export default function Onboard({ onStaff }: { onStaff: () => void }) {
+/** No chooser: the link decides. "/" registers a family, "/staff" asks for staff access. */
+export default function Onboard({ mode, onStaff, other }: { mode: "parent" | "staff"; onStaff?: () => void; other?: { label: string; go: () => void } }) {
   const { refresh, profile } = useAuth();
-  const [mode, setMode] = useState<"pick" | "parent" | "staff">("pick");
   const [name, setName] = useState(profile?.full_name ?? "");
   const [family, setFamily] = useState("");
   const [rel, setRel] = useState("Mother");
@@ -39,34 +38,14 @@ export default function Onboard({ onStaff }: { onStaff: () => void }) {
     const { error } = await supabase.rpc("request_staff_access", { p_full_name: name.trim() });
     setBusy(false);
     if (error) { setErr(errMsg(error)); return; }
-    onStaff();
+    onStaff?.();
     await refresh();
   };
 
-  const back = mode !== "pick" ? <button onClick={() => { setMode("pick"); setErr(null); }}><Icon name="back" size={22} /> Back</button> : null;
-
   return (
     <>
-      <Nav title={mode === "pick" ? "" : mode === "parent" ? "Register family" : "Staff sign-up"} left={back} right={<SignOut />} />
+      <Nav title={mode === "parent" ? "Register family" : "Staff sign-up"} right={<SignOut />} />
       <div className="app">
-        {mode === "pick" && (
-          <>
-            <h1 className="large">Welcome</h1>
-            <p className="subtitle">How will you use LSC Abuja Crèche?</p>
-            <div className="group">
-              <button className="cell link inset" onClick={() => setMode("parent")}>
-                <KindTile color="#007aff" icon="baby" />
-                <div className="main"><div>I'm a parent or guardian</div><div className="sub">Register your family and children</div></div>
-                <Icon name="chevron" className="chev" />
-              </button>
-              <button className="cell link inset" onClick={() => setMode("staff")}>
-                <KindTile color="#34c759" icon="shield" />
-                <div className="main"><div>I'm crèche staff</div><div className="sub">Needs admin approval</div></div>
-                <Icon name="chevron" className="chev" />
-              </button>
-            </div>
-          </>
-        )}
         {mode === "parent" && (
           <div style={{ paddingTop: 16 }}>
             <div className="field"><label>Your full name</label><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
@@ -86,6 +65,7 @@ export default function Onboard({ onStaff }: { onStaff: () => void }) {
             <p className="section-f">The crèche admin approves staff access.</p>
           </div>
         )}
+        {other && <button className="link" style={{ display: "block", margin: "18px auto 0" }} onClick={other.go}>{other.label}</button>}
       </div>
     </>
   );

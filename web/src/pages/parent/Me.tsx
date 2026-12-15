@@ -87,7 +87,7 @@ export default function Me() {
       <p className="section-h">Records</p>
       <div className="group">
         <LinkCell to="/reports" icon="doc" color="#ff9500" title="Accident & incident reports" />
-        <LinkCell to="/collectors" icon="people" color="#34c759" title="Who can collect" />
+        <LinkCell to="/pickup-people" icon="people" color="#34c759" title="Pickup people" />
       </div>
 
       <p className="section-h">Security</p>

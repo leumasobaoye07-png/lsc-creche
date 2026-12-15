@@ -23,7 +23,8 @@ export default function More() {
         <LinkCell to="/staff/incident" icon="doc" color="#ff3b30" title="Accident / incident report" sub="Forms 6 and 13" />
         {(csl || admin) && <LinkCell to="/staff/announcements" icon="megaphone" color="#5856d6" title="Announcements" sub="Message all parents" />}
         {(csl || admin) && <LinkCell to="/staff/signin-code" icon="key" color="#ff9500" title="Sign-in code" sub="Let a parent or staff member sign in" />}
-        {csl && <LinkCell to="/staff/requests" icon="people" color="#34c759" title="Collector requests" />}
+        {csl && <LinkCell to="/staff/requests" icon="people" color="#34c759" title="Pickup person requests" />}
+        {(csl || admin) && <LinkCell to="/staff/pickup-records" icon="list" color="#007aff" title="Pickup records" sub="Every pickup person, photos and pickups" />}
         {admin && <LinkCell to="/staff/admin" icon="shield" color="#8e8e93" title="People and roles" sub="Approve new staff here" />}
       </div>
       <div className="group" style={{ marginTop: 20 }}>

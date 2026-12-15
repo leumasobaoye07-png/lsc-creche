@@ -42,7 +42,7 @@ export default function Requests() {
       <h1 className="large">Requests</h1>
       <StaffQueue admin={false} />
       <Err msg={err} />
-      {rows.length === 0 && <p className="muted">No pending collector requests.</p>}
+      {rows.length === 0 && <p className="muted">No pending pickup person requests.</p>}
       {rows.map((r) => (
         <div className="card stack" key={r.id}>
           <div className="row">
