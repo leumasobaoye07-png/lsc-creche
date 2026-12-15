@@ -27,6 +27,8 @@ export function renderNote(n: Note): { title: string; body: string; icon: string
       ? { title: `${c} is very close to ${p.close_text ?? "a new milestone"}!`, body: "Watch for it at home. Tap to record the date when you see it.", icon: "sparkle", color: "#af52de", to: `/milestones?c=${p.child_id ?? ""}` }
       : { title: `${p.label ?? "New milestone"}: ${c}`, body: p.where === "home" ? `${p.by ?? "A parent"} saw it at home.` : "Seen at crèche.", icon: "sparkle", color: "#af52de", to: `/milestones?c=${p.child_id ?? ""}` };
     case "announcement": return { title: String(p.title ?? "Announcement"), body: String(p.preview ?? ""), icon: "megaphone", color: "#5856d6", to: `/inbox?a=${p.announcement_id ?? ""}` };
+    case "message": return { title: "LSC Abuja Crèche", body: String(p.preview ?? "New message"), icon: "chat", color: "#007aff", to: "/messages" };
+    case "message_parent": return { title: `Message from ${p.from ?? "a parent"}`, body: String(p.preview ?? ""), icon: "chat", color: "#007aff", to: `/staff/messages/${p.family_id ?? ""}` };
     case "staff_request": return { title: "Staff sign-up waiting", body: `${p.name ?? "Someone"} asked for staff access.`, icon: "people", color: "#5856d6", to: "/staff/admin" };
     case "staff_approved": return { title: "Staff access approved", body: "Open the app to start.", icon: "check", color: "#34c759", to: "/staff" };
     case "staff_declined": return { title: "Staff request declined", body: "Speak to the crèche admin if this is a mistake.", icon: "x", color: "#ff3b30", to: "/" };

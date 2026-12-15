@@ -195,6 +195,23 @@ export function render(row: OutboxRow, ctx: Ctx): Message {
         sms: `${b}: ${String(p.title ?? "New announcement")}. Open the app to read.`.slice(0, 160),
         url: "/inbox",
       };
+    case "message":
+      return {
+        title: b,
+        body: String(p.preview ?? "New message").slice(0, 160),
+        sms: `${b}: you have a new message. Open the app to read it.`,
+        url: "/messages",
+      };
+    case "message_parent": {
+      const who = String(p.from ?? "A parent");
+      const kid = p.child ? ` (${child})` : "";
+      return {
+        title: `${who}${kid}`.slice(0, 80),
+        body: String(p.preview ?? "New message").slice(0, 160),
+        sms: `${b}: new message from ${who}. Open the app to read it.`.slice(0, 160),
+        url: `/staff/messages/${p.family_id ?? ""}`,
+      };
+    }
     case "staff_request":
       return { title: "Staff sign-up waiting", body: `${String(p.name ?? "Someone")} asked for staff access.`, sms: `${b}: ${String(p.name ?? "Someone")} asked for staff access. Open the app to approve.`.slice(0, 160), url: "/staff/admin" };
     case "staff_approved":
