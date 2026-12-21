@@ -47,7 +47,7 @@ export default function Messages() {
         <h1 className="large grow">Messages</h1>
         <button className="sm" onClick={openPicker}>New</button>
       </div>
-      <p className="muted small" style={{ margin: "0 0 10px" }}>Parents see these as from LSC Abuja Crèche. Every message is kept and can't be deleted.</p>
+      <p className="muted small" style={{ margin: "0 0 10px" }}>Parents see these as from Emerging Seed Creche. Every message is kept and can't be deleted.</p>
       <Err msg={err} />
       {rows && rows.length > 0 && <input type="search" placeholder="Search family, parent or child" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 10 }} />}
       {!rows ? <Loading /> : rows.length === 0

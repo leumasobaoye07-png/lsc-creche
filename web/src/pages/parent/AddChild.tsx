@@ -46,7 +46,7 @@ export default function AddChild() {
       <div><label>Medical notes</label><textarea rows={3} value={f.medical_notes} onChange={set("medical_notes")} placeholder="Conditions, medication, doctor's number" /></div>
       <label className="check">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>I consent to LSC Abuja Crèche caring for my child and processing their personal and health data
+        <span>I consent to Emerging Seed Creche caring for my child and processing their personal and health data
           (Nigeria Data Protection Act 2023) for safety, check-in and pickup. I confirm the details are accurate.</span>
       </label>
       <Err msg={err} />

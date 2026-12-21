@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
   if (!sms.otp || !/^\d{6}$/.test(sms.otp)) return json(400, { error: { http_code: 400, message: "bad otp" } });
 
   try {
-    await sendTermiiSms(to, `${sms.otp} is your LSC Creche login code. Do not share it with anyone, including staff.`);
+    await sendTermiiSms(to, `${sms.otp} is your Emerging Seed Creche login code. Do not share it with anyone, including staff.`);
     return json(200, {});
   } catch (e) {
     return json(502, { error: { http_code: 502, message: `SMS send failed: ${e instanceof Error ? e.message : e}` } });

@@ -4,7 +4,7 @@ import { compress } from "./photos";
 import { shortName } from "./greeting";
 import type { Role } from "./types";
 
-export const CRECHE_NAME = "LSC Abuja Crèche";
+export const CRECHE_NAME = "Emerging Seed Creche";
 
 export interface Msg { id: string; family_id: string; from_creche: boolean; sender_id: string; body: string | null; image_path: string | null; created_at: string }
 export interface Sender { user_id: string; full_name: string; role: Role }

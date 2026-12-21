@@ -14,7 +14,7 @@ export default function Scan() {
         if (!p) { setBad(true); return; }
         nav(`/staff/release/${p.a}`, { replace: true, state: { collectorId: p.c, code: p.k, via: "qr" } });
       }} />
-      {bad && <div className="alert warn">That is not an LSC pickup code.</div>}
+      {bad && <div className="alert warn">That is not a valid pickup code.</div>}
       <button className="secondary block" onClick={() => nav("/staff")}>Cancel</button>
     </div>
   );
