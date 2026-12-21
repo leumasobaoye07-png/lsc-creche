@@ -99,7 +99,7 @@ export default function Me() {
           <KindTile color="#ff3b30" icon="logout" /><div className="main" style={{ color: "var(--red)" }}>Sign out</div>
         </button>
       </div>
-      <p className="section-f center" style={{ marginTop: 24 }}>Emerging Seed Creche · Lugbe</p>
+      <p className="section-f center" style={{ marginTop: 24 }}>Emerging Seed Creche · Living Seed Church</p>
     </div>
   );
 }

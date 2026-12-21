@@ -14,15 +14,15 @@ export default defineConfig({
       manifest: {
         name: "Emerging Seed Creche",
         short_name: "Emerging Seed",
-        description: "Safe check-in and pickup for Emerging Seed Creche, Lugbe",
+        description: "Safe check-in and pickup for Emerging Seed Creche, Living Seed Church",
         start_url: "/",
         display: "standalone",
-        background_color: "#d81b60",
+        background_color: "#ffffff",
         theme_color: "#d81b60",
         icons: [
           { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-          { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       injectManifest: { globPatterns: ["**/*.{js,css,html,svg,png,woff2}"] },
