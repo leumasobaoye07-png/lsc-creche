@@ -6,7 +6,7 @@ import { VIEW_KEY, switchView } from "./lib/view";
 import { clearStaffEntry, isStaffEntry } from "./lib/entry";
 import { useUnread } from "./lib/inbox";
 import { useMessageUnread } from "./lib/messages";
-import { isCslRole, isStaffRole } from "./lib/types";
+import { actsAsCsl, isStaffRole } from "./lib/types";
 import { Loading, Nav, SignOut, Tabs, ToastHost } from "./components/ui";
 import { PinGate } from "./components/PinGate";
 import Login from "./pages/Login";
@@ -71,7 +71,7 @@ function usePendingStaff(enabled: boolean): number {
 
 function StaffLayout() {
   const { profile } = useAuth();
-  const csl = isCslRole(profile?.role), admin = profile?.role === "admin";
+  const csl = actsAsCsl(profile), admin = profile?.role === "admin";
   const pending = usePendingStaff(csl || admin);
   const [msgs, refreshMsgs] = useMessageUnread("creche", csl || admin);
   const items: { to: string; label: string; icon: string; end?: boolean; badge?: number }[] = [{ to: "/staff", label: "Check-in", icon: "door", end: true }, { to: "/staff/log", label: "Daily log", icon: "list" }];
@@ -122,7 +122,7 @@ function Gate() {
 
   const parentView = isStaffRole(profile?.role) && localStorage.getItem(VIEW_KEY(session.user.id)) === "parent";
   if (isStaffRole(profile?.role) && !parentView) {
-    const csl = isCslRole(profile?.role), admin = profile?.role === "admin";
+    const csl = actsAsCsl(profile), admin = profile?.role === "admin";
     return (
       <Routes>
         <Route path="/staff" element={<StaffLayout />}>

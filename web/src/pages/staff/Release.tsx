@@ -6,7 +6,7 @@ import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { prettyNg } from "../../lib/phone";
 import { dateTime } from "../../lib/format";
-import { isCslRole, type RosterRow } from "../../lib/types";
+import { actsAsCsl, type RosterRow } from "../../lib/types";
 import { Err, Loading, Photo } from "../../components/ui";
 import Scanner from "../../components/Scanner";
 import { decodeQr } from "../../lib/qrpayload";
@@ -25,7 +25,7 @@ export default function Release() {
   const loc = useLocation() as { state?: { collectorId?: string; code?: string; via?: "qr" } };
   const nav = useNavigate();
   const { profile } = useAuth();
-  const csl = isCslRole(profile?.role);
+  const csl = actsAsCsl(profile);
 
   const [row, setRow] = useState<RosterRow | null | undefined>(undefined);
   const [collectorId, setCollectorId] = useState(loc.state?.collectorId ?? "");

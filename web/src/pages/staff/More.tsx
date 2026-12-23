@@ -1,5 +1,5 @@
 import { useAuth } from "../../lib/auth";
-import { isCslRole } from "../../lib/types";
+import { actsAsCsl } from "../../lib/types";
 import { prettyNg } from "../../lib/phone";
 import { KindTile, LinkCell } from "../../components/ui";
 import { PushCard } from "../parent/Me";
@@ -9,14 +9,14 @@ const ROLE: Record<string, string> = { staff: "Staff", deputy_csl: "Deputy CSL",
 
 export default function More() {
   const { profile, signOut, familyId, session } = useAuth();
-  const csl = isCslRole(profile?.role);
+  const csl = actsAsCsl(profile);
   const admin = profile?.role === "admin";
   return (
     <div>
       <h1 className="large">More</h1>
       <div className="card row">
         <div className="avatar xl" style={{ display: "grid", placeItems: "center", fontSize: 32, fontWeight: 600, color: "var(--label2)" }}>{profile?.full_name.slice(0, 1)}</div>
-        <div className="grow"><h3 style={{ fontSize: 20 }}>{profile?.full_name}</h3><div className="muted">{ROLE[profile?.role ?? "staff"]} · {prettyNg(profile?.phone)}</div></div>
+        <div className="grow"><h3 style={{ fontSize: 20 }}>{profile?.full_name}</h3><div className="muted">{profile?.role === "admin" && profile?.holds_csl ? "CSL · Admin" : ROLE[profile?.role ?? "staff"]} · {prettyNg(profile?.phone)}</div></div>
       </div>
       <p className="section-h">Tools</p>
       <div className="group">

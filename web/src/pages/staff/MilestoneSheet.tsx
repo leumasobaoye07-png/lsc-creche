@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { baby, babyFirst } from "../../lib/names";
 import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
-import { isCslRole } from "../../lib/types";
+import { actsAsCsl } from "../../lib/types";
 import { bigUnlocked, type CatalogItem, dayLabel, type Milestone, MS_COLOR, statusOf } from "../../lib/milestones";
 import { useCatalog } from "../../lib/milestoneCatalog";
 import { Err, KindTile, Loading, Sheet, toast } from "../../components/ui";
@@ -18,7 +18,7 @@ export default function MilestoneSheet({ targets, onClose }: { targets: LogTarge
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const boss = isCslRole(profile?.role) || profile?.role === "admin";
+  const boss = actsAsCsl(profile) || profile?.role === "admin";
 
   const load = useCallback(async () => {
     if (!child) return;

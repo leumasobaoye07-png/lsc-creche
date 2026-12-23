@@ -112,3 +112,15 @@ describe("display", () => {
     expect(niceName("Aunty Blessing")).toBe("Aunty Blessing");
   });
 });
+
+import { actsAsCsl, displayRole } from "./types";
+describe("admin holding the CSL post", () => {
+  it("gets CSL powers and title only when flagged", () => {
+    expect(actsAsCsl({ role: "admin", holds_csl: true })).toBe(true);
+    expect(actsAsCsl({ role: "admin" })).toBe(false);
+    expect(actsAsCsl({ role: "deputy_csl" })).toBe(true);
+    expect(actsAsCsl({ role: "staff", holds_csl: true })).toBe(false);
+    expect(displayRole({ role: "admin", holds_csl: true })).toBe("csl");
+    expect(displayRole({ role: "admin" })).toBe("admin");
+  });
+});
