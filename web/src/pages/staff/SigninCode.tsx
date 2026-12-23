@@ -32,7 +32,7 @@ export default function SigninCode() {
   };
 
   const wa = res && `https://wa.me/${res.phone}?text=${encodeURIComponent(
-    `Your LSC Abuja Crèche sign-in code is ${res.code}. It works once and expires in 10 minutes. Open https://lsc-creche.vercel.app and enter it with this number. Never share it.`)}`;
+    `Your Emerging Seed Creche sign-in code is ${res.code}. It works once and expires in 10 minutes. Open https://lsc-creche.vercel.app and enter it with this number. Never share it.`)}`;
   const mmss = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
 
   return (

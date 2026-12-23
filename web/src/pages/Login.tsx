@@ -43,12 +43,12 @@ export default function Login({ staff = false }: { staff?: boolean }) {
     <div className="app" style={{ maxWidth: 420 }}>
       <div className="hero">
         <img src="/icon-192.png" width={88} height={88} alt="" style={{ borderRadius: 20 }} />
-        <h1 className="large" style={{ margin: 0 }}>LSC Abuja Crèche</h1>
+        <h1 className="large" style={{ margin: 0 }}>Emerging Seed Creche</h1>
         <p className="subtitle" style={{ marginTop: 6 }}>{staff ? <>Staff sign-in</> : <>Safe check-in and pickup.<br />Excellence in care.</>}</p>
       </div>
       {needsInstallForPush() && (
         <div className="alert warn" style={{ marginBottom: 16 }}>
-          <b>On iPhone, install the app first.</b> Tap <b>Share</b>, then <b>Add to Home Screen</b>. Open LSC Crèche from your Home Screen and sign in there.
+          <b>On iPhone, install the app first.</b> Tap <b>Share</b>, then <b>Add to Home Screen</b>. Open Emerging Seed from your Home Screen and sign in there.
           Signing in here in Safari won't carry over, so you'd need a second code. Alerts also only work in the Home Screen app.
         </div>
       )}

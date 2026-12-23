@@ -1,4 +1,4 @@
-# LSC Crèche — web app (PWA)
+# Emerging Seed Creche — web app (PWA)
 
 Parent app at `/`, staff door app at `/staff`. React 19 + Vite 8 + Supabase. Installable on Android and iPhone (Add to Home Screen).
 

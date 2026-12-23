@@ -18,7 +18,7 @@ function MsgImage({ path, onOpen }: { path: string; onOpen: (u: string) => void 
 }
 
 /**
- * One family's conversation. side="parent": the crèche shows as "LSC Abuja Crèche".
+ * One family's conversation. side="parent": the crèche shows as "Emerging Seed Creche".
  * side="creche" (CSL / deputy / admin): crèche bubbles show which staff member sent them.
  */
 export default function Thread({ familyId, side, onRead }: { familyId: string; side: "parent" | "creche"; onRead?: () => void }) {
@@ -105,7 +105,7 @@ export default function Thread({ familyId, side, onRead }: { familyId: string; s
         <p className="muted small" style={{ textAlign: "center", margin: "24px 12px" }}>
           {side === "parent"
             ? "Send the crèche a message or a photo. The CSL will reply here."
-            : "No messages yet. Parents see your messages as coming from LSC Abuja Crèche."}
+            : "No messages yet. Parents see your messages as coming from Emerging Seed Creche."}
         </p>
       )}
       {msgs.map((m, i) => {

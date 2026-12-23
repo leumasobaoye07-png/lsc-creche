@@ -6,7 +6,7 @@
 // Secrets (supabase secrets set ...):
 //   DISPATCH_SECRET, TERMII_API_KEY, TERMII_BASE_URL (from Termii dashboard),
 //   TERMII_SENDER_ID, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:...),
-//   CSL_PHONE, BRAND (optional, default "LSC Creche")
+//   CSL_PHONE, BRAND (optional, default "Emerging Seed Creche")
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected by the platform.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -35,7 +35,7 @@ async function config() {
   webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "mailto:admin@lsc-creche.app",
     v?.public_key || env("VAPID_PUBLIC_KEY"), v?.private_key || env("VAPID_PRIVATE_KEY"));
   // SMS is optional: without Termii, rows are push + in-app inbox only.
-  configured = { brand: env("BRAND", "LSC Abuja Crèche"), csl: Deno.env.get("CSL_PHONE") ?? "the crèche" };
+  configured = { brand: env("BRAND", "Emerging Seed Creche"), csl: Deno.env.get("CSL_PHONE") ?? "the crèche" };
   return configured;
 }
 

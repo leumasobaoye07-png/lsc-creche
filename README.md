@@ -1,4 +1,4 @@
-# LSC Crèche
+# Emerging Seed Creche
 
 Parent + staff PWA for safe check-in, pickup and alerts. React + Supabase + Vercel.
 
