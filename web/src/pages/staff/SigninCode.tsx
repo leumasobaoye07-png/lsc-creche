@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase, errMsg } from "../../lib/supabase";
 import { normalizeNg, prettyNg } from "../../lib/phone";
+import { signinLink } from "../../lib/signinMessage";
 import { Err } from "../../components/ui";
 
 interface Issued { code: string; expires_at: string; phone: string; existing_name: string | null; existing_role: string | null }
@@ -31,8 +32,8 @@ export default function SigninCode() {
     setRes(data as Issued);
   };
 
-  const wa = res && `https://wa.me/${res.phone}?text=${encodeURIComponent(
-    `Your Emerging Seed Creche sign-in code is ${res.code}. It works once and expires in 10 minutes. Open https://lsc-creche.vercel.app and enter it with this number. Never share it.`)}`;
+  // A staff request in progress still has role "parent", so only a granted staff role settles which link to send.
+  const isStaff = !!res?.existing_role && res.existing_role !== "parent";
   const mmss = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
 
   return (
@@ -42,7 +43,7 @@ export default function SigninCode() {
       {!res ? (
         <div className="stack">
           <div>
-            <label htmlFor="sc-ph">Parent's mobile number</label>
+            <label htmlFor="sc-ph">Their mobile number</label>
             <input id="sc-ph" inputMode="tel" placeholder="0803 123 4567" value={raw} autoFocus
               onChange={(e) => setRaw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && issue()} />
           </div>
@@ -61,9 +62,10 @@ export default function SigninCode() {
           <div className={`alert ${res.existing_name ? "info" : "warn"}`}>
             {res.existing_name
               ? <>Existing account: <b>{res.existing_name}</b>{res.existing_role && res.existing_role !== "parent" ? ` (${res.existing_role.replace("_", " ")})` : ""}. Check this is the person in front of you.</>
-              : <>New number. They'll set up their family after signing in.</>}
+              : <>New number. Parents register their family next. Teachers ask for staff access next.</>}
           </div>
-          {left > 0 && wa && <a className="btn block whatsapp" href={wa} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>Send by WhatsApp</a>}
+          {left > 0 && !isStaff && <a className="btn block whatsapp" href={signinLink(res.phone, res.code, "parent")} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>WhatsApp to a parent</a>}
+          {left > 0 && <a className="btn block whatsapp" href={signinLink(res.phone, res.code, "staff")} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>WhatsApp to staff</a>}
           <button className="block secondary" onClick={() => { setRes(null); setRaw(""); }}>Issue another code</button>
           <p className="muted small center">Issuing a new code cancels the previous one. 5 wrong tries cancels it too.</p>
         </div>

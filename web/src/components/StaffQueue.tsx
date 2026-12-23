@@ -44,12 +44,12 @@ export default function StaffQueue({ admin }: { admin: boolean }) {
             <div className="muted small">{prettyNg(p.phone)} · asked {dateTime(p.requested_at)}</div>
           </div>
           <p className="small muted" style={{ margin: 0 }}>Only approve people you know work at the crèche.</p>
+          {admin && (
+            <select aria-label={`Role for ${p.full_name}`} value={role[p.user_id] ?? "staff"} onChange={(e) => setRole({ ...role, [p.user_id]: e.target.value as Role })}>
+              {ROLES.map((r) => <option key={r.v} value={r.v}>{r.l}</option>)}
+            </select>
+          )}
           <div className="row">
-            {admin && (
-              <select style={{ width: 130 }} value={role[p.user_id] ?? "staff"} onChange={(e) => setRole({ ...role, [p.user_id]: e.target.value as Role })}>
-                {ROLES.map((r) => <option key={r.v} value={r.v}>{r.l}</option>)}
-              </select>
-            )}
             <button className="grow" disabled={busy === p.user_id} onClick={() => decide(p, admin ? role[p.user_id] ?? "staff" : "staff")}>Approve</button>
             <button className="secondary" disabled={busy === p.user_id} onClick={() => decide(p, null)}>Decline</button>
           </div>

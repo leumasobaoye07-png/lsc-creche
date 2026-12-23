@@ -37,7 +37,7 @@ export default function Log() {
 
   const wake = async (l: ActivityLog) => {
     const { error } = await supabase.from("activity_logs").update({ ended_at: new Date().toISOString() }).eq("id", l.id);
-    if (error) setErr(errMsg(error)); else { toast(`${names[l.child_id]?.split(" ")[0] ?? "Child"} is awake`); load(); }
+    if (error) setErr(errMsg(error)); else { toast(`${names[l.child_id] ?? "Child"} is awake`); load(); }
   };
   const remove = async (l: ActivityLog) => {
     if (!confirm("Delete this entry? Parents will no longer see it.")) return;
@@ -51,7 +51,7 @@ export default function Log() {
       <h1 className="large">Daily log</h1>
       <p className="subtitle">{present.length} children in crèche</p>
       <Err msg={err} />
-      {!sess ? <div className="alert warn">Open today's session on the Door tab first.</div> : present.length === 0 ? <div className="alert info">Check children in to start logging.</div> : (
+      {!sess ? <div className="alert warn">Open today's session on the Check-in tab first.</div> : present.length === 0 ? <div className="alert info">Check children in to start logging.</div> : (
         <>
           <p className="section-h" style={{ marginTop: 6 }}>Log for a group</p>
           <div className="grid-kinds">
@@ -93,7 +93,7 @@ export default function Log() {
               <div key={l.id} className="cell inset">
                 <KindTile color={k.color} icon={k.icon} />
                 <div className="main">
-                  <div className="row"><span className="grow ellipsis"><b style={{ fontWeight: 600 }}>{names[l.child_id]?.split(" ")[0] ?? "Child"}</b> · {k.label}</span><span className="small muted tabular">{time(l.at)}</span></div>
+                  <div className="row"><span className="grow"><b style={{ fontWeight: 600 }}>{names[l.child_id] ?? "Child"}</b> · {k.label}</span><span className="small muted tabular">{time(l.at)}</span></div>
                   <div className="sub">{[describe(l), l.note].filter(Boolean).join(" — ")}</div>
                 </div>
                 {canDelete(l) && <button className="icon" aria-label="Delete" onClick={() => remove(l)} style={{ color: "var(--label3)" }}><Icon name="trash" size={18} /></button>}
