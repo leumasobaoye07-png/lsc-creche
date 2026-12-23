@@ -44,7 +44,6 @@ export default function Login({ staff = false }: { staff?: boolean }) {
       <div className="hero">
         <img src="/icon-192.png" width={88} height={88} alt="" style={{ borderRadius: 20 }} />
         <h1 className="large" style={{ margin: 0 }}>Emerging Seed Creche</h1>
-        <p className="small muted" style={{ margin: "2px 0 0" }}>Living Seed Church</p>
         <p className="subtitle" style={{ marginTop: 6 }}>{staff ? <>Staff sign-in</> : <>Safe check-in and pickup.<br />Excellence in care.</>}</p>
       </div>
       {needsInstallForPush() && (

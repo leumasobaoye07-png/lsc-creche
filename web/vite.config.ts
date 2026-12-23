@@ -14,7 +14,7 @@ export default defineConfig({
       manifest: {
         name: "Emerging Seed Creche",
         short_name: "Emerging Seed",
-        description: "Safe check-in and pickup for Emerging Seed Creche, Living Seed Church",
+        description: "Safe check-in and pickup for Emerging Seed Creche",
         start_url: "/",
         display: "standalone",
         background_color: "#ffffff",
