@@ -33,9 +33,9 @@ export interface RosterRow {
 }
 export const isStaffRole = (r?: Role | null) => !!r && r !== "parent";
 export const isCslRole = (r?: Role | null) => r === "csl" || r === "deputy_csl";
-/** CSL powers: CSL, deputy, or an admin who also holds the CSL post. */
+/** CSL powers: CSL, deputy CSL, or any admin (admins cover when the CSL is away). */
 export const actsAsCsl = (p?: Pick<AppUser, "role" | "holds_csl"> | null) =>
-  isCslRole(p?.role) || (p?.role === "admin" && !!p?.holds_csl);
+  isCslRole(p?.role) || p?.role === "admin";
 /** Title shown to people: an admin holding the CSL post is shown as CSL. */
 export const displayRole = (p?: Pick<AppUser, "role" | "holds_csl"> | null): Role | undefined =>
   p?.role === "admin" && p?.holds_csl ? "csl" : p?.role;

@@ -1,6 +1,8 @@
--- Samuel (sole admin) is also the CSL. One account, one role, so an admin can
--- now "hold" the CSL post: CSL powers, CSL alerts and the CSL title, while
--- keeping admin. Only one CSL at a time, counting holders.
+-- Samuel is the CSL and an admin; the crèche admin is his stand-in.
+-- 1. Every admin can do everything a CSL can and gets every CSL alert, so
+--    nothing stops when the CSL is away.
+-- 2. One admin can "hold" the CSL post (holds_csl): shown as CSL, counted in
+--    the one-CSL-at-a-time rule.
 
 alter table public.app_users add column if not exists holds_csl boolean not null default false;
 alter table public.app_users drop constraint if exists app_users_holds_csl_admin;
@@ -21,10 +23,7 @@ create trigger guard_holds_csl before update on public.app_users
 
 create or replace function public.is_csl() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce(
-    public.my_role() in ('deputy_csl', 'csl')
-    or exists (select 1 from public.app_users where user_id = auth.uid() and role = 'admin' and holds_csl and active),
-    false)
+  select coalesce(public.my_role() in ('deputy_csl', 'csl', 'admin'), false)
 $$;
 
 create or replace function private.notify_csl(p_kind text, p_payload jsonb) returns void
@@ -32,7 +31,7 @@ language sql security definer set search_path = public as $$
   insert into public.notification_outbox(kind, to_user_id, to_phone, channel, payload)
   select p_kind, u.user_id, u.phone, 'push', p_payload
   from public.app_users u
-  where u.active and (u.role in ('csl', 'deputy_csl') or (u.role = 'admin' and u.holds_csl))
+  where u.active and u.role in ('csl', 'deputy_csl', 'admin')
 $$;
 
 create or replace function private.csl_taken(p_except uuid) returns boolean

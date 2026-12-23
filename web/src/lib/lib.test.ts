@@ -115,9 +115,10 @@ describe("display", () => {
 
 import { actsAsCsl, displayRole } from "./types";
 describe("admin holding the CSL post", () => {
-  it("gets CSL powers and title only when flagged", () => {
+  it("admins get CSL powers; only the holder gets the CSL title", () => {
     expect(actsAsCsl({ role: "admin", holds_csl: true })).toBe(true);
-    expect(actsAsCsl({ role: "admin" })).toBe(false);
+    expect(actsAsCsl({ role: "admin" })).toBe(true);
+    expect(actsAsCsl({ role: "staff" })).toBe(false);
     expect(actsAsCsl({ role: "deputy_csl" })).toBe(true);
     expect(actsAsCsl({ role: "staff", holds_csl: true })).toBe(false);
     expect(displayRole({ role: "admin", holds_csl: true })).toBe("csl");

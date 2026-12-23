@@ -76,7 +76,7 @@ export default function Admin() {
   };
 
   const setHoldsCsl = async (u: AppUser, on: boolean) => {
-    if (!confirm(on ? `Make ${u.full_name} the CSL as well as admin? They get CSL alerts and approvals.` : `${u.full_name} stops being the CSL (stays admin)?`)) return;
+    if (!confirm(on ? `Make ${u.full_name} the CSL as well as admin? They are shown as the CSL.` : `${u.full_name} stops being the CSL (stays admin)?`)) return;
     setErr(null); setOk(null);
     const { error } = await supabase.rpc("admin_set_holds_csl", { p_user_id: u.user_id, p_on: on });
     if (error) setErr(errMsg(error)); else { setOk(on ? `${u.full_name} is now CSL and admin.` : `${u.full_name} is no longer CSL.`); load(); }
@@ -88,7 +88,7 @@ export default function Admin() {
       <h1 className="large">People</h1>
       <StaffQueue admin />
       <p className="section-h">Everyone</p>
-      <p className="muted small">Change anyone's role here. Only one CSL at a time. An admin can also be the CSL.</p>
+      <p className="muted small">Change anyone's role here. Only one CSL at a time. Admins can do everything the CSL does and get CSL alerts; tick "Also the CSL" for the admin who is the CSL.</p>
       <Err msg={err} />{ok && <div className="alert ok">{ok}</div>}
       <input placeholder="Search name or phone" value={q} onChange={(e) => setQ(e.target.value)} />
       {list.map((u) => (
