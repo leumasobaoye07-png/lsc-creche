@@ -118,7 +118,7 @@ export default function Door() {
               {(sess && (!r.attendance_id || inNow)) && (
                 <div className="row" style={{ marginTop: 12 }}>
                   {!r.attendance_id && (
-                    <button className="sm grow" disabled={!r.consent || busy === r.child_id}
+                    <button className="sm grow" disabled={busy === r.child_id}
                       onClick={() => run(r.child_id, () => supabase.rpc("check_in", { p_child_id: r.child_id }), `${babyFirst(r.child_name)} checked in`)}>
                       {busy === r.child_id ? "…" : "Check in"}</button>)}
                   {inNow && <button className="sm tinted grow" onClick={() => setLogFor(r)}><Icon name="plus" />Log</button>}

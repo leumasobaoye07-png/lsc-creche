@@ -87,7 +87,7 @@ export default function Home() {
   if (kids.length === 0) return (
     <>
       <h1 className="large">{hello}</h1>
-      <Empty icon="baby" title="Add your child" text="Create your child's profile and give consent. The crèche can't check a child in until this is done.">
+      <Empty icon="baby" title="Add your child" text="Create your child's profile. The crèche can't check a child in until this is done.">
         <Link className="btn" to="/children/new" style={{ marginTop: 8 }}><Icon name="plus" />Add a child</Link>
       </Empty>
     </>
@@ -127,7 +127,7 @@ export default function Home() {
               </div>
             </div>
           </div>
-          {!child.consent_signed_at && <div className="alert warn">Consent is missing. The crèche can't check {babyFirst(child.full_name)} in.</div>}
+          {!child.consent_signed_at && <div className="alert warn">Consent is missing for {babyFirst(child.full_name)}. Please ask the crèche about it.</div>}
           {inNow && (a!.release_locked
             ? <div className="alert bad" style={{ marginBottom: 0 }}>Pickup is locked. The CSL will call you to verify before anyone collects.</div>
             : <div style={{ marginTop: 14 }}>
