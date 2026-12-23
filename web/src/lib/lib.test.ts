@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { totpAt } from "./totp";
 import { decodeQr, encodeQr } from "./qrpayload";
 import { normalizeNg, prettyNg } from "./phone";
+import { signinLink } from "./signinMessage";
 
 // RFC 6238 Appendix B, SHA1 seed "12345678901234567890" — last 6 digits of the 8-digit vectors.
 const seed = new TextEncoder().encode("12345678901234567890");
@@ -123,5 +124,13 @@ describe("admin holding the CSL post", () => {
     expect(actsAsCsl({ role: "staff", holds_csl: true })).toBe(false);
     expect(displayRole({ role: "admin", holds_csl: true })).toBe("csl");
     expect(displayRole({ role: "admin" })).toBe("admin");
+  });
+});
+
+describe("sign-in WhatsApp message", () => {
+  const text = (to: "parent" | "staff") => new URL(signinLink("2348030000000", "482913", to)).searchParams.get("text");
+  it("sends staff to the staff link and parents to the parent link", () => {
+    expect(text("staff")).toContain("Open https://lsc-creche.vercel.app/staff and");
+    expect(text("parent")).toContain("Open https://lsc-creche.vercel.app and");
   });
 });

@@ -97,7 +97,7 @@ export default function Admin() {
             <div className="muted small">{prettyNg(u.phone)}{!u.active && <span style={{ color: "var(--red)" }}> · Deactivated</span>}</div>
             {u.role === "admin" && (
               <label className="small" style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
-                <input type="checkbox" style={{ width: "auto" }} checked={!!u.holds_csl} onChange={(e) => setHoldsCsl(u, e.target.checked)} />
+                <input type="checkbox" checked={!!u.holds_csl} onChange={(e) => setHoldsCsl(u, e.target.checked)} />
                 Also the CSL
               </label>
             )}</div>

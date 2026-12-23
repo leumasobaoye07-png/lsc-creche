@@ -38,7 +38,7 @@ export default function Announcements() {
   return (
     <div>
       <div className="row" style={{ alignItems: "flex-end" }}>
-        <h1 className="large grow">Announcements</h1>
+        <h1 className="large grow" style={{ fontSize: "clamp(24px, 7vw, 34px)" }}>Announcements</h1>
         <button className="sm" style={{ marginBottom: 6 }} onClick={() => setCompose(true)}><Icon name="plus" />New</button>
       </div>
       <p className="subtitle">Sent to every parent's Inbox, and as a notification if they turned alerts on.</p>
