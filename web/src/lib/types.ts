@@ -1,5 +1,5 @@
 export type Role = "parent" | "staff" | "deputy_csl" | "csl" | "admin";
-export interface AppUser { user_id: string; role: Role; full_name: string; phone: string; active: boolean; staff_requested_at?: string | null }
+export interface AppUser { user_id: string; role: Role; full_name: string; phone: string; active: boolean; staff_requested_at?: string | null; holds_csl?: boolean }
 export interface Child {
   id: string; family_id: string; full_name: string; dob: string; photo_path: string | null;
   allergies: string | null; medical_notes: string | null; consent_signed_at: string | null; active: boolean;
@@ -33,3 +33,9 @@ export interface RosterRow {
 }
 export const isStaffRole = (r?: Role | null) => !!r && r !== "parent";
 export const isCslRole = (r?: Role | null) => r === "csl" || r === "deputy_csl";
+/** CSL powers: CSL, deputy CSL, or any admin (admins cover when the CSL is away). */
+export const actsAsCsl = (p?: Pick<AppUser, "role" | "holds_csl"> | null) =>
+  isCslRole(p?.role) || p?.role === "admin";
+/** Title shown to people: an admin holding the CSL post is shown as CSL. */
+export const displayRole = (p?: Pick<AppUser, "role" | "holds_csl"> | null): Role | undefined =>
+  p?.role === "admin" && p?.holds_csl ? "csl" : p?.role;

@@ -75,19 +75,32 @@ export default function Admin() {
     if (error) setErr(errMsg(error)); else { setOk(`${u.full_name} is now ${role}.`); load(); }
   };
 
+  const setHoldsCsl = async (u: AppUser, on: boolean) => {
+    if (!confirm(on ? `Make ${u.full_name} the CSL as well as admin? They are shown as the CSL.` : `${u.full_name} stops being the CSL (stays admin)?`)) return;
+    setErr(null); setOk(null);
+    const { error } = await supabase.rpc("admin_set_holds_csl", { p_user_id: u.user_id, p_on: on });
+    if (error) setErr(errMsg(error)); else { setOk(on ? `${u.full_name} is now CSL and admin.` : `${u.full_name} is no longer CSL.`); load(); }
+  };
+
   if (!rows) return <><Err msg={err} />{!err && <Loading />}</>;
   return (
     <div>
       <h1 className="large">People</h1>
       <StaffQueue admin />
       <p className="section-h">Everyone</p>
-      <p className="muted small">Change anyone's role here. Only one CSL at a time.</p>
+      <p className="muted small">Change anyone's role here. Only one CSL at a time. Admins can do everything the CSL does and get CSL alerts; tick "Also the CSL" for the admin who is the CSL.</p>
       <Err msg={err} />{ok && <div className="alert ok">{ok}</div>}
       <input placeholder="Search name or phone" value={q} onChange={(e) => setQ(e.target.value)} />
       {list.map((u) => (
         <div className="card row" key={u.user_id}>
           <div className="grow"><b style={{ opacity: u.active ? 1 : 0.5 }}>{u.full_name}</b>{u.user_id === session?.user.id && " (you)"}
-            <div className="muted small">{prettyNg(u.phone)}{!u.active && <span style={{ color: "var(--red)" }}> · Deactivated</span>}</div></div>
+            <div className="muted small">{prettyNg(u.phone)}{!u.active && <span style={{ color: "var(--red)" }}> · Deactivated</span>}</div>
+            {u.role === "admin" && (
+              <label className="small" style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
+                <input type="checkbox" style={{ width: "auto" }} checked={!!u.holds_csl} onChange={(e) => setHoldsCsl(u, e.target.checked)} />
+                Also the CSL
+              </label>
+            )}</div>
           <select style={{ width: 140 }} value={u.role} disabled={u.user_id === session?.user.id}
             onChange={(e) => setRole(u, e.target.value as Role)}>
             {ROLES.map((r) => <option key={r.v} value={r.v}>{r.l}</option>)}

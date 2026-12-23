@@ -4,7 +4,7 @@ import { supabase, errMsg } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { time } from "../../lib/format";
 import { type ActivityLog, describe, KIND, KINDS, lagosDayStartIso, type Kind } from "../../lib/activity";
-import { isCslRole } from "../../lib/types";
+import { actsAsCsl } from "../../lib/types";
 import { Empty, Err, KindTile, Loading, toast } from "../../components/ui";
 import Icon from "../../components/Icon";
 import LoggerSheet, { type LogTarget } from "./LoggerSheet";
@@ -44,7 +44,7 @@ export default function Log() {
     const { error } = await supabase.from("activity_logs").update({ deleted_at: new Date().toISOString() }).eq("id", l.id);
     if (error) setErr(errMsg(error)); else load();
   };
-  const canDelete = (l: ActivityLog) => l.logged_by === session?.user.id || isCslRole(profile?.role) || profile?.role === "admin";
+  const canDelete = (l: ActivityLog) => l.logged_by === session?.user.id || actsAsCsl(profile) || profile?.role === "admin";
 
   return (
     <div>

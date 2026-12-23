@@ -6,7 +6,7 @@ import { supabase, errMsg } from "../../lib/supabase";
 import { greeting } from "../../lib/greeting";
 import { useAuth } from "../../lib/auth";
 import { age, lagosToday, time } from "../../lib/format";
-import { isCslRole, type RosterRow } from "../../lib/types";
+import { actsAsCsl, displayRole, type RosterRow } from "../../lib/types";
 import { Err, Loading, Photo, Seg, toast } from "../../components/ui";
 import Icon from "../../components/Icon";
 import LoggerSheet from "./LoggerSheet";
@@ -51,7 +51,7 @@ export default function Door() {
   const [busy, setBusy] = useState<string | null>(null);
   const [logFor, setLogFor] = useState<RosterRow | null>(null);
   const nav = useNavigate();
-  const csl = isCslRole(profile?.role);
+  const csl = actsAsCsl(profile);
 
   const list = useMemo(() => (rows ?? []).filter((r) => {
     if (q && !`${r.child_name} ${r.family_name}`.toLowerCase().includes(q.toLowerCase())) return false;
@@ -74,7 +74,7 @@ export default function Door() {
 
   return (
     <div>
-      <p className="greet">{greeting({ role: profile?.role, fullName: profile?.full_name })}</p>
+      <p className="greet">{greeting({ role: displayRole(profile), fullName: profile?.full_name })}</p>
       <div className="row" style={{ alignItems: "flex-end" }}>
         <h1 className="large grow">Check-in</h1>
         {sess && <Link className="btn sm" to="/staff/scan" style={{ marginBottom: 6 }}><Icon name="scan" />Scan</Link>}
